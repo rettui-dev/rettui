@@ -27,12 +27,13 @@ pub struct Keys {
 }
 
 /// Keys that work in every tab, unless typing.
-const EVERYWHERE: KeyList = &[
+pub(super) const EVERYWHERE: KeyList = &[
     ("0–9", "tabs"),
     ("< >", "list width"),
     ("=", "list width back"),
     ("A", "announce"),
     ("S", "sync (stop one)"),
+    ("Z", "snooze notifications"),
     ("^L", "redraw"),
     ("q", "quit"),
     ("?", "keys"),
@@ -190,7 +191,7 @@ pub fn keys(app: &App) -> Keys {
             ],
         ),
         Tab::Channels if app.channels.menu.is_some() => {
-            typing("User menu", &[("Enter", "do"), ("w", "whisper"), ("l", "LXMF"), ("↑↓", "select"), ("Esc", "close")])
+            typing("User menu", &[("Enter", "do"), ("w", "whisper"), ("l", "LXMF"), ("u", "mute"), ("↑↓", "select"), ("Esc", "close")])
         }
         Tab::Channels if app.channels.picker.is_some() => typing("Members", &[("Enter", "pick"), ("↑↓", "select"), ("Esc", "close")]),
         Tab::Channels if app.channel_search.is_some() => {

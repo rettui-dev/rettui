@@ -250,6 +250,8 @@ pub struct Hub {
     /// when unset), and rooms set otherwise.
     pub notify: Option<NotifyLevel>,
     pub room_notify: BTreeMap<String, NotifyLevel>,
+    /// Senders (identity hashes, hex) whose lines notify nothing.
+    pub muted: BTreeSet<String>,
     pub status: HubStatus,
     hub_identity: Option<Vec<u8>>,
     pub hub_name: Option<String>,
@@ -318,6 +320,7 @@ impl Hub {
             auto_connect: true,
             notify: None,
             room_notify: BTreeMap::new(),
+            muted: BTreeSet::new(),
             status: HubStatus::Disconnected,
             hub_identity: None,
             hub_name: None,
@@ -368,11 +371,16 @@ impl Hub {
             auto_connect: self.auto_connect,
             notify: self.notify,
             room_notify: self.room_notify.clone(),
+            muted: self.muted.clone(),
         }
     }
 
     /// What in a room (or whisper conversation) gets a notification: its
     /// own level, else the hub's.
+    pub fn is_muted(&self, identity: &[u8]) -> bool {
+        self.muted.contains(&hex::encode(identity))
+    }
+
     pub fn notify_level(&self, room: &str) -> NotifyLevel {
         self.room_notify.get(room).copied().or(self.notify).unwrap_or(NotifyLevel::Mentions)
     }
@@ -1012,6 +1020,7 @@ impl Channels {
             hub.auto_connect = config.auto_connect;
             hub.notify = config.notify;
             hub.room_notify = config.room_notify.clone();
+            hub.muted = config.muted.clone();
             hub.rooms = config.rooms.iter().map(|r| rrc::normalize_room(r)).collect();
             hub.keys = config.room_keys.clone();
             hub.load_history(history_dir);
@@ -1101,6 +1110,10 @@ impl App {
     /// one (whispers count as mentions).
     fn rrc_notification(&self, index: usize, room: &str, line: &ChatLine, mention: bool) -> Option<Notification> {
         let hub = &self.channels.hubs[index];
+        // A muted sender notifies nothing, mentions of you included.
+        if line.src.as_deref().is_some_and(|src| hub.muted.contains(src)) {
+            return None;
+        }
         match hub.notify_level(room) {
             NotifyLevel::All => {}
             NotifyLevel::Mentions if mention => {}
@@ -1578,5 +1591,69 @@ mod tests {
         app.channels_tick();
         assert!(app.channels.hubs[0].reconnect_at.is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_muted_sender_notifies_nothing_but_their_lines_still_show() {
+        let dir = std::env::temp_dir().join(format!("rettui-channels-mute-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut app = crate::app::test_app(&dir, crate::config::Settings::default(), crate::store::Store::default());
+        app.focused = false;
+        let mut hub = Hub::new([1; 16], rrc::DEFAULT_ASPECT.into(), "Hilltop".into());
+        hub.notify = Some(NotifyLevel::All);
+        hub.rooms.insert("lobby".into());
+        app.channels.hubs.push(hub);
+        let (loud, quiet) = ([0xcc; 16], [0xdd; 16]);
+        let say = |src: [u8; 16], text: &str, mention: bool| {
+            let mut line = ChatLine::new(LineKind::Msg, text);
+            line.src = Some(hex::encode(src));
+            line.nick = Some("someone".into());
+            line.mention = mention;
+            line
+        };
+        app.record(0, "lobby", say(quiet, "one", false));
+        assert_eq!(app.notifications.len(), 1);
+        app.notifications.clear();
+        // Muted: no notification for their messages, mentions of you or
+        // whispers, and the others still notify.
+        app.set_sender_muted(0, &quiet, true).unwrap();
+        app.record(0, "lobby", say(quiet, "two", false));
+        app.record(0, "lobby", say(quiet, "hi me", true));
+        let mut whisper = say(quiet, "psst", false);
+        whisper.kind = LineKind::Private;
+        app.record(0, &whisper_key(&quiet), whisper);
+        assert!(app.notifications.is_empty());
+        app.record(0, "lobby", say(loud, "three", false));
+        assert_eq!(app.notifications.len(), 1);
+        // Everything they said is in the room, and counts as unread.
+        let texts: Vec<&str> = app.channels.hubs[0].buffers["lobby"].iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(texts, ["one", "two", "hi me", "three"]);
+        assert_eq!(app.channels.hubs[0].unread["lobby"], 4);
+        assert_eq!(app.muted_senders(0).iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(), [hex::encode(quiet)]);
+        // Saved with the hub, and back after a restart; unmuted, they notify.
+        assert_eq!(app.store.rrc_hubs[0].muted.len(), 1);
+        let loaded = Channels::load(&app.store.rrc_hubs, &dir);
+        assert!(loaded.hubs[0].is_muted(&quiet) && !loaded.hubs[0].is_muted(&loud));
+        app.set_sender_muted(0, &quiet, false).unwrap();
+        app.notifications.clear();
+        app.record(0, "lobby", say(quiet, "four", false));
+        assert_eq!(app.notifications.len(), 1);
+        assert!(app.store.rrc_hubs[0].muted.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hubs_saved_before_muting_load_and_save_without_it() {
+        let old: crate::store::HubConfig = serde_json::from_value(serde_json::json!({
+            "hash": "01".repeat(16), "aspect": "rrc", "name": "x", "rooms": [], "auto_connect": false,
+        }))
+        .unwrap();
+        assert!(old.muted.is_empty());
+        assert!(!serde_json::to_string(&old).unwrap().contains("muted"));
+        let mut newer = old.clone();
+        newer.muted.insert("ab".repeat(16));
+        let text = serde_json::to_string(&newer).unwrap();
+        assert!(text.contains(r#""muted":["#));
+        assert_eq!(serde_json::from_str::<crate::store::HubConfig>(&text).unwrap().muted, newer.muted);
     }
 }

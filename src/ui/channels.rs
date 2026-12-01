@@ -521,7 +521,11 @@ pub(super) fn draw_channels(frame: &mut Frame, app: &mut App, area: Rect) {
                     let rect = Rect::new(members_inner.x, members_inner.y + row as u16, members_inner.width, 1);
                     app.regions.channel_users.push((rect, id.clone()));
                 }
-                ListItem::new(Span::styled(name.clone(), style))
+                let mut spans = vec![Span::styled(name.clone(), style)];
+                if hub.is_muted(id) {
+                    spans.push(Span::styled(" muted", Style::default().fg(dim())));
+                }
+                ListItem::new(Line::from(spans))
             })
             .collect();
         frame.render_widget(List::new(items).block(members_block), members_area);
@@ -633,11 +637,13 @@ fn draw_popup(frame: &mut Frame, app: &mut App, area: Rect) {
                     UserAction::Lxmf => Line::from(vec![Span::raw(" LXMF message  "), Span::styled("(no announce seen yet)", dim)]),
                     UserAction::CopyLxmf => Line::raw(" Copy LXMF address"),
                     UserAction::CopyIdentity => Line::raw(" Copy identity hash"),
+                    UserAction::ToggleMute if user.muted => Line::raw(" Notify of their messages again"),
+                    UserAction::ToggleMute => Line::raw(" Mute their notifications on this hub"),
                 };
                 ListItem::new(line)
             })
             .collect();
-        (user.name.clone(), items, &mut menu.list, " @ mention · w whisper · l LXMF · Esc close ")
+        (user.name.clone(), items, &mut menu.list, " @ mention · w whisper · l LXMF · u mute · Esc close ")
     } else if let Some(picker) = &mut app.channels.picker {
         let items = picker.members.iter().map(|(name, _)| ListItem::new(format!(" {name}"))).collect();
         let title = if picker.room.is_empty() { "Message a user".to_string() } else { format!("Message someone in #{}", picker.room) };

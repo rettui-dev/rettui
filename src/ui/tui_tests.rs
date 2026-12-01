@@ -2947,3 +2947,72 @@ fn the_tools_tab_runs_the_network_tests_and_shows_the_interfaces() {
     tui.scroll(list.x + 4, list.y + 1, false);
     assert!(tui.app.tools.selected < 7);
 }
+
+#[test]
+fn z_snoozes_notifications_through_its_lengths_and_the_status_tab_says_so() {
+    let mut tui = Tui::new("snooze");
+    let until = |tui: &Tui| tui.app.store.notify_muted_until;
+    let left = |tui: &Tui| {
+        until(tui).map(|u| u.saturating_sub(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()))
+    };
+    assert_eq!(until(&tui), None);
+    tui.keys("Z");
+    assert!((890..=900).contains(&left(&tui).unwrap()), "{:?}", left(&tui));
+    tui.tab(Tab::Status);
+    assert!(tui.draw().contains("muted for 15 more minutes"));
+    tui.keys("Z");
+    assert!((3590..=3600).contains(&left(&tui).unwrap()));
+    tui.keys("Z");
+    assert!((28790..=28800).contains(&left(&tui).unwrap()));
+    tui.keys("Z");
+    assert_eq!(until(&tui), Some(u64::MAX));
+    assert!(tui.draw().contains("muted until you turn them on"));
+    tui.keys("Z");
+    assert_eq!(until(&tui), None);
+    assert!(tui.app.snooze_text(0).is_none());
+    // The keys list has Z.
+    assert!(super::keys::EVERYWHERE.iter().any(|(key, _)| *key == "Z"));
+}
+
+#[test]
+fn a_muted_user_stays_in_the_room_and_is_muted_from_the_menu_or_by_command() {
+    let mut tui = Tui::new("mute-user");
+    let hub = with_hilltop(&mut tui);
+    let carol = hex::encode(CAROL);
+    let muted = |tui: &Tui| tui.app.channels.hubs[0].muted.contains(&carol);
+    // From the user menu, with u.
+    tui.app.open_user_menu(&CAROL);
+    assert!(tui.draw().contains("Mute their notifications on this hub"));
+    tui.key(KeyCode::Char('u'));
+    assert!(muted(&tui) && tui.app.channels.menu.is_none());
+    assert!(tui.app.store_dirty);
+    // Still in the room and marked in the members.
+    let screen = tui.draw();
+    assert!(screen.contains("waves") && screen.contains("carol muted"), "{screen}");
+    // The mute is saved with the hub, and a hub saved before it has none.
+    assert!(tui.app.store.rrc_hubs.is_empty() || tui.app.store.rrc_hubs[0].muted.contains(&carol));
+    tui.app.open_user_menu(&CAROL);
+    assert!(tui.draw().contains("Notify of their messages again"));
+    tui.key(KeyCode::Char('u'));
+    assert!(!muted(&tui));
+    // By command: /mute, /muted, /unmute, and what's wrong.
+    tui.app.channels.selected = Some(crate::app::channels::Target { hub, room: Some("lobby".into()) });
+    tui.key(KeyCode::Enter);
+    let said = |tui: &Tui| tui.app.channels.hubs[0].buffers["lobby"].last().map(|l| l.text.clone()).unwrap_or_default();
+    for (command, expect) in [
+        ("/muted", "Nobody is muted"),
+        ("/mute carol", "Notifications from carol are muted"),
+        ("/muted", "Muted on this hub: carol"),
+        ("/mute", "Usage: /mute"),
+        ("/mute nobody", "No such user"),
+        ("/unmute carol", "Notifications from carol are on again"),
+    ] {
+        tui.answer(command);
+        assert!(said(&tui).contains(expect), "{command}: {}", said(&tui));
+    }
+    assert!(!muted(&tui));
+    // Part of an identity (from /who) can't be muted.
+    assert!(tui.app.set_sender_muted(0, &[0xdd; 4], true).is_err());
+    assert!(tui.app.set_sender_muted(0, &tui.app.identity_hash.clone(), true).is_err());
+    assert!(tui.app.set_sender_muted(5, &CAROL, true).is_err());
+}

@@ -237,6 +237,11 @@ impl App {
                 self.send(NetCommand::Announce);
                 return;
             }
+            // Snooze notifications: 15 minutes, 1 hour, 8 hours, until turned on, off.
+            KeyCode::Char('Z') => {
+                self.cycle_snooze();
+                return;
+            }
             // While one runs, S stops it.
             KeyCode::Char('S') => {
                 if matches!(self.sync, SyncState::Running(_)) {

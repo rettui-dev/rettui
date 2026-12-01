@@ -2609,3 +2609,91 @@ async fn the_state_names_the_commit_this_build_was_made_from() {
         assert!(url.starts_with("https://github.com/rettui-dev/rettui/"), "{url}");
     }
 }
+
+#[tokio::test]
+async fn snoozing_notifications_from_the_web_ui() {
+    let web = TestWeb::start("snooze");
+    async fn status(web: &TestWeb) -> super::testing::Answer {
+        web.get("/api/state").await
+    }
+    let state = status(&web).await.json();
+    assert_eq!(state["snooze"]["active"], false);
+    assert!(state["snooze"]["text"].is_null());
+    for (length, text) in [("15m", "15 more minutes"), ("1h", "60 more minutes"), ("8h", "8 more hours"), ("on", "until you turn them on")]
+    {
+        assert_eq!(web.post("/api/notifications/snooze", json!({ "for": length })).await.status, StatusCode::OK);
+        let state = status(&web).await.json();
+        assert_eq!(state["snooze"]["active"], true, "{length}");
+        assert!(state["snooze"]["text"].as_str().unwrap().contains(text), "{length}: {state}");
+        assert_eq!(state["snooze"]["until"].is_u64(), length != "on");
+    }
+    // Held back for the browser, the desktop app and Android alike: the app queues none.
+    web.with(|app| {
+        app.set_focus(false);
+        app.on_message(from_bob(1, "while snoozed"));
+        assert!(app.take_notifications().is_empty());
+    })
+    .await;
+    // Early off; nonsense and a missing length are refused.
+    assert_eq!(web.post("/api/notifications/snooze", json!({ "for": "off" })).await.status, StatusCode::OK);
+    assert_eq!(status(&web).await.json()["snooze"]["active"], false);
+    web.with(|app| {
+        app.on_message(from_bob(2, "after"));
+        assert_eq!(app.take_notifications().len(), 1);
+    })
+    .await;
+    assert_eq!(web.post("/api/notifications/snooze", json!({ "for": "2h" })).await.status, StatusCode::BAD_REQUEST);
+    assert!(web.post("/api/notifications/snooze", json!({})).await.status.is_client_error());
+    // One that has run out is not shown as on.
+    web.with(|app| app.store.notify_muted_until = Some(1)).await;
+    assert_eq!(status(&web).await.json()["snooze"]["active"], false);
+}
+
+#[tokio::test]
+async fn muting_a_user_in_a_hub_from_the_web_ui() {
+    let web = TestWeb::start("hub-mute");
+    let hub = "ef".repeat(16);
+    let carol = "cc".repeat(16);
+    web.post("/api/channels", json!({ "address": format!("rrc://{hub}/general") })).await;
+    web.with({
+        let (hub, carol) = (hub.clone(), carol.clone());
+        move |app| {
+            let hash: crate::net::Hash = hex::decode(&hub).unwrap().try_into().unwrap();
+            let index = app.channels.hub_index(hash).unwrap();
+            let line: crate::app::channels::ChatLine = serde_json::from_value(
+                json!({ "kind": "Msg", "src": carol, "nick": "carol", "text": "hello there", "ts": 1_800_000_000_000u64 }),
+            )
+            .unwrap();
+            app.channels.hubs[index].buffers.entry("general".into()).or_default().push(line);
+        }
+    })
+    .await;
+    async fn muted(web: &TestWeb) -> super::testing::Answer {
+        web.get("/api/channels").await
+    }
+    let room = || format!("/api/channels/{hub}/room?name=general&last=10");
+    assert_eq!(muted(&web).await.json()[0]["muted"], json!([]));
+    let done = web.post(&format!("/api/channels/{hub}/mute"), json!({ "src": carol })).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.text());
+    let list = muted(&web).await.json();
+    assert_eq!(list[0]["muted"][0]["src"], carol.as_str());
+    assert_eq!(list[0]["muted"][0]["name"], "carol");
+    // Their line is still in the room, and the room says who is muted.
+    let view = web.get(&room()).await.json();
+    assert_eq!(view["lines"][0]["text"], "hello there");
+    assert_eq!(view["users"][&carol]["muted"], true);
+    // Muting twice changes nothing; the mute is in the saved hub.
+    assert_eq!(web.post(&format!("/api/channels/{hub}/mute"), json!({ "src": carol })).await.status, StatusCode::OK);
+    assert_eq!(web.with(|app| app.store.rrc_hubs[0].muted.len()).await, 1);
+    // Wrong identities, part of one, and a hub that isn't there.
+    for src in ["nope", &"cc".repeat(4), ""] {
+        assert_eq!(web.post(&format!("/api/channels/{hub}/mute"), json!({ "src": src })).await.status, StatusCode::BAD_REQUEST, "{src}");
+    }
+    assert_eq!(web.post(&format!("/api/channels/{}/mute", "12".repeat(16)), json!({ "src": carol })).await.status, StatusCode::NOT_FOUND);
+    let own = web.with(|app| hex::encode(app.identity_hash)).await;
+    assert_eq!(web.post(&format!("/api/channels/{hub}/mute"), json!({ "src": own })).await.status, StatusCode::BAD_REQUEST);
+    // Unmuted again.
+    assert_eq!(web.post(&format!("/api/channels/{hub}/unmute"), json!({ "src": carol })).await.status, StatusCode::OK);
+    assert_eq!(muted(&web).await.json()[0]["muted"], json!([]));
+    assert_eq!(web.get(&room()).await.json()["users"][&carol]["muted"], false);
+}

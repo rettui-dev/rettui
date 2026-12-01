@@ -123,6 +123,11 @@ It comes in a light and a dark theme:
   - **For scripts:** `?last=N` on `/api/conversations/<address>` and on
     `/api/channels/<hub>/room` asks for just the newest N, and `total` or
     `total_lines` says how many there are in all.
+- **Snooze and muted users:** *Snooze* (Status) mutes every notification
+  for 15 minutes, 1 hour, 8 hours or until you turn it back on, and
+  **Turn on now** ends it; a user's menu in an RRC hub can mute that user's
+  notifications on the hub. See [Notifications](Notifications)
+  and [RRC Chat](RRC-Chat#muting-a-user).
 - **Backup:** **Download a backup** (Status, *Backup*) saves settings,
   contacts and messages to one file, without your identity. Type a
   passphrase to seal it (or leave it empty): it can't be restored without

@@ -16,6 +16,8 @@ pub const HELP: &[&str] = &[
     "/me <text>            send an action",
     "/msg <nick> [text]    whisper (a private notice, if the hub supports it); no text opens the conversation",
     "/dm <nick> [text]     LXMF message to the user's address (no text: open the conversation)",
+    "/mute <nick>          no notifications from that user on this hub (their messages still show)",
+    "/unmute <nick>        notifications from that user again; /muted lists who is muted",
     "/nick [name]          show or set your nick on this hub",
     "/who [room]           list users (also /names)",
     "/list                 list public rooms",
@@ -118,7 +120,21 @@ impl App {
         }
         let local = matches!(
             name.as_str(),
-            "help" | "join" | "j" | "part" | "leave" | "dm" | "lxmf" | "nick" | "clear" | "connect" | "disconnect" | "quit"
+            "help"
+                | "join"
+                | "j"
+                | "part"
+                | "leave"
+                | "dm"
+                | "lxmf"
+                | "nick"
+                | "clear"
+                | "connect"
+                | "disconnect"
+                | "quit"
+                | "mute"
+                | "unmute"
+                | "muted"
         );
         if !local && !connected {
             return error(self, format!("/{name}: not connected (use /connect)"));
@@ -161,6 +177,9 @@ impl App {
             }
             "msg" | "query" | "whisper" | "w" => self.private_notice(index, room, arg),
             "dm" | "lxmf" => self.dm_command(index, room, arg),
+            "mute" => self.mute_command(index, room, Some(true), arg),
+            "unmute" => self.mute_command(index, room, Some(false), arg),
+            "muted" => self.mute_command(index, room, None, arg),
             "nick" => {
                 if arg.is_empty() {
                     let nick = self.effective_nick(index).unwrap_or_else(|| "(none)".into());

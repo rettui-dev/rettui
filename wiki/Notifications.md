@@ -70,6 +70,26 @@ both UIs.
     (web UI).
 - **Settings:** "Notify on messages" and "Notify from RRC" (under Status)
   turn each kind off everywhere.
+- **Snooze:** mute every notification for 15 minutes, 1 hour, 8 hours, or
+  until you turn them back on, and unmute early:
+  - **Terminal UI:** `Z` (in any tab, when you're not typing) steps through
+    the lengths and back to on, and says which. Status has a *Notifications*
+    row ("muted for 42 more minutes") while it's on.
+  - **Web UI:** *Snooze* under Status has a button for each length and
+    **Turn on now**, and says how long is left. A script can do the same
+    with `POST /api/notifications/snooze` and `{"for": "15m"}` (`1h`, `8h`,
+    `on` for until turned on, `off`); `/api/state` has `snooze` with
+    `active`, `until` (Unix seconds, null when there is no end) and `text`.
+  - **What it holds back:** every notification, from messages, rooms and
+    games, in the terminal UI, the web UI (live and background ones), the
+    [desktop app](Desktop-App) and the [Android app](Android), as they all
+    take them from the same place. Messages still arrive and count as
+    unread; only the notifications don't come. Trusted contacts are not let
+    through (unlike quiet hours below): it is a mute.
+  - **It ends by itself:** the end is saved as a time in the store, so a
+    restart doesn't end it early, and one that ran out while rettui was off
+    holds nothing back. Versions before 2.1 ignore it.
+- **Muting a user in an RRC hub:** see [RRC Chat](RRC-Chat#muting-a-user).
 - **Quiet hours:** *Quiet hours* (Status, `quiet_hours`) holds back
   notifications between two times of day, by this computer's clock: say
   `22:00-07:00` (past midnight is fine). Messages still arrive and count as

@@ -143,6 +143,8 @@ pub fn state(app: &App) -> Value {
         "rns_config": app.settings.rns_config,
         "data_dir": app.paths.store.parent().map(|p| p.display().to_string()),
         "known": app.store.peers.len(),
+        // Notifications held back for a while (see `App::snooze_notifications`).
+        "snooze": snooze(app),
         // The database was made, or can't be used (see `Store::db_notice`).
         "db_notice": app.db_notice.as_ref().map(|text| json!({ "text": text, "refused": app.store.db_refused })),
         // Conversations deleted to keep within the limits for people who aren't contacts.
@@ -750,13 +752,23 @@ fn link(hub: &Hub, room: &str) -> String {
     link
 }
 
+/// Whether notifications are snoozed, until when (Unix seconds, none when
+/// there's no end) and how that reads.
+fn snooze(app: &App) -> Value {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let text = app.snooze_text(now);
+    let until = app.store.notify_muted_until.filter(|until| text.is_some() && *until != u64::MAX);
+    json!({ "active": text.is_some(), "until": until, "text": text })
+}
+
 /// Hubs and their rooms, for the channel list and hub views.
 pub fn channels(app: &App) -> Value {
     let hubs: Vec<Value> = app
         .channels
         .hubs
         .iter()
-        .map(|hub| {
+        .enumerate()
+        .map(|(index, hub)| {
             let rooms: Vec<Value> = hub
                 .listed_rooms()
                 .into_iter()
@@ -790,6 +802,8 @@ pub fn channels(app: &App) -> Value {
                 // What its rooms notify of, unless set otherwise.
                 "notify": hub.notify.unwrap_or(NotifyLevel::Mentions).key(),
                 "rooms": rooms,
+                // Whose messages notify nothing here, as (identity, name).
+                "muted": app.muted_senders(index).into_iter().map(|(src, name)| json!({ "src": src, "name": name })).collect::<Vec<_>>(),
                 "whispers": hub.whispers().into_iter().map(|(key, name)| json!({
                     "key": key,
                     "name": name,
@@ -923,7 +937,7 @@ pub fn room(app: &App, hub: &Hub, room: &str, last: Option<usize>) -> Value {
             // Their nick now, else the one on their latest line here.
             let name = hub.nicks.get(&id).or_else(|| seen.get(key.as_str()).copied()).cloned().unwrap_or_else(|| hub.name_of(&id));
             let link = app.address_link(&lxmf);
-            Some((key, json!({ "name": name, "lxmf": lxmf, "lxmf_link": link, "lxmf_known": known })))
+            Some((key, json!({ "name": name, "lxmf": lxmf, "lxmf_link": link, "lxmf_known": known, "muted": hub.is_muted(&id) })))
         })
         .collect();
     json!({
@@ -934,7 +948,7 @@ pub fn room(app: &App, hub: &Hub, room: &str, last: Option<usize>) -> Value {
         "topic": hub.topics.get(room),
         // Someone known by the start of their identity only (until they
         // say something) has no user menu.
-        "members": members.iter().map(|(name, id)| json!({ "name": name, "src": hex::encode(id), "own": *id == own, "partial": id.len() < 16 })).collect::<Vec<_>>(),
+        "members": members.iter().map(|(name, id)| json!({ "name": name, "src": hex::encode(id), "own": *id == own, "partial": id.len() < 16, "muted": hub.is_muted(id) })).collect::<Vec<_>>(),
         "users": users,
         // Who `@` offers (members and whoever has spoken here).
         "mentionable": people.iter().map(|(name, id)| json!({ "name": name, "src": hex::encode(id), "own": *id == own })).collect::<Vec<_>>(),

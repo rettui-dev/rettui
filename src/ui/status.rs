@@ -174,6 +174,10 @@ fn draw_settings(frame: &mut Frame, app: &mut App, area: Rect) {
     frame.render_widget(help, Rect { x: help_area.x + 1, width: help_area.width.saturating_sub(1), ..help_area });
 }
 
+fn unix_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 pub(super) fn draw_status(frame: &mut Frame, app: &mut App, area: Rect) {
     if app.identities_view.is_some() {
         return draw_identities(frame, app, area);
@@ -185,6 +189,7 @@ pub(super) fn draw_status(frame: &mut Frame, app: &mut App, area: Rect) {
         + u16::from(!steps.is_empty())
         + u16::from(app.update_available().is_some())
         + u16::from(app.db_notice.is_some())
+        + u16::from(app.snooze_text(unix_secs()).is_some())
         + u16::from(app.hub.status != NodeStatus::Off)
         + u16::from(app.git_host.status != NodeStatus::Off)
         + u16::from(app.rncp_in.status != crate::app::rncp_in::Listening::Off)
@@ -245,6 +250,13 @@ pub(super) fn draw_status(frame: &mut Frame, app: &mut App, area: Rect) {
     if let Some(notice) = &app.db_notice {
         let color = if app.store.db_refused { Color::LightRed } else { Color::Yellow };
         lines.push(Line::from(vec![label("Peers and keys"), Span::styled(notice.clone(), Style::default().fg(color))]));
+    }
+    // Snoozed notifications, under the network.
+    if let Some(text) = app.snooze_text(unix_secs()) {
+        lines.insert(
+            4,
+            Line::from(vec![label("Notifications"), Span::styled(format!("{text} (Z changes)"), Style::default().fg(Color::Yellow))]),
+        );
     }
     if app.node.status == NodeStatus::Running {
         let text = format!("{} served (Node tab)", app.node.served.label());

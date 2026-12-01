@@ -79,6 +79,10 @@ repository.
   there while you read it.
 - Attaching a file offers the camera beside the files. A photo taken
   goes into the message, and isn't kept in the phone's gallery.
+- [Snoozing notifications](Notifications) (Status > *Snooze*) and
+  [muting a user in a hub](RRC-Chat#muting-a-user) silence Android's
+  notifications too, background service included: rettui doesn't send
+  the service one it is holding back.
 - With rettui's notifications turned off, the app says so once, with
   **Turn them on**. Messages still arrive; they show when you open it.
 - Recording voice messages, sharing your location and scanning a QR code

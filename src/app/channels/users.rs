@@ -30,6 +30,8 @@ pub struct UserInfo {
     pub lxmf_known: bool,
     /// The hub passes private notices.
     pub whisper: bool,
+    /// Their messages here notify nothing (see [`App::set_sender_muted`]).
+    pub muted: bool,
 }
 
 /// Something to do for a user, from the user menu.
@@ -40,11 +42,19 @@ pub enum UserAction {
     Lxmf,
     CopyLxmf,
     CopyIdentity,
+    /// Mute or unmute their notifications on this hub.
+    ToggleMute,
 }
 
 impl UserAction {
-    pub const ALL: [UserAction; 5] =
-        [UserAction::Mention, UserAction::Whisper, UserAction::Lxmf, UserAction::CopyLxmf, UserAction::CopyIdentity];
+    pub const ALL: [UserAction; 6] = [
+        UserAction::Mention,
+        UserAction::Whisper,
+        UserAction::Lxmf,
+        UserAction::CopyLxmf,
+        UserAction::CopyIdentity,
+        UserAction::ToggleMute,
+    ];
 }
 
 /// The TUI's popup for a user.
@@ -79,7 +89,78 @@ impl App {
             lxmf,
             lxmf_known: announced || self.store.conversations.contains_key(&key),
             whisper: hub.direct_notices,
+            muted: hub.is_muted(identity),
         })
+    }
+
+    /// Mute or unmute notifications from one sender on a hub. Their lines
+    /// still show in the rooms. Only a whole identity (16 bytes) can be
+    /// muted: the start of one, from `/who`, could be anybody's.
+    pub fn set_sender_muted(&mut self, index: usize, identity: &[u8], muted: bool) -> Result<(), String> {
+        if identity.len() != 16 {
+            return Err("Only part of their identity is known until they say something here".into());
+        }
+        if identity == self.identity_hash {
+            return Err("That's you".into());
+        }
+        let hub = self.channels.hubs.get_mut(index).ok_or("No such hub")?;
+        let key = hex::encode(identity);
+        if muted {
+            hub.muted.insert(key)
+        } else {
+            hub.muted.remove(&key)
+        };
+        self.save_hubs();
+        Ok(())
+    }
+
+    /// Who is muted on a hub, as (identity hex, name), by name.
+    pub fn muted_senders(&self, index: usize) -> Vec<(String, String)> {
+        let Some(hub) = self.channels.hubs.get(index) else { return Vec::new() };
+        let mut list: Vec<(String, String)> =
+            hub.muted.iter().map(|key| (key.clone(), hex::decode(key).map_or_else(|_| key.clone(), |id| hub.display_name(&id)))).collect();
+        list.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()).then_with(|| a.0.cmp(&b.0)));
+        list
+    }
+
+    /// `/mute <nick>`, `/unmute <nick>` and `/muted` (with no name, it lists
+    /// who is muted).
+    pub(super) fn mute_command(&mut self, index: usize, room: &str, mute: Option<bool>, arg: &str) {
+        let say = |app: &mut App, kind: LineKind, text: String| app.record(index, room, ChatLine::new(kind, text));
+        let Some(mute) = mute else {
+            let list = self.muted_senders(index);
+            let text = if list.is_empty() {
+                "Nobody is muted on this hub (/mute <nick>)".to_string()
+            } else {
+                format!("Muted on this hub: {} (/unmute <nick>)", list.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", "))
+            };
+            return say(self, LineKind::System, text);
+        };
+        if arg.is_empty() {
+            return say(self, LineKind::Error, format!("Usage: /{} <nick>", if mute { "mute" } else { "unmute" }));
+        }
+        // Someone muted who isn't here any more is found by name too.
+        let target = match self.find_rrc_user(index, arg) {
+            Ok(target) => Ok(target),
+            Err(e) if !mute => self
+                .muted_senders(index)
+                .into_iter()
+                .find(|(key, name)| name.eq_ignore_ascii_case(arg) || key.starts_with(arg))
+                .and_then(|(key, _)| hex::decode(key).ok())
+                .ok_or(e),
+            Err(e) => Err(e),
+        };
+        let result = target.map_err(str::to_string).and_then(|id| {
+            self.set_sender_muted(index, &id, mute)?;
+            Ok(self.channels.hubs[index].display_name(&id))
+        });
+        match result {
+            Ok(name) if mute => {
+                say(self, LineKind::System, format!("Notifications from {name} are muted on this hub; their messages still show"))
+            }
+            Ok(name) => say(self, LineKind::System, format!("Notifications from {name} are on again")),
+            Err(e) => say(self, LineKind::Error, e),
+        }
     }
 
     /// A user of a hub by nick (any case, `@` optional) or identity prefix.
@@ -219,6 +300,7 @@ impl App {
             KeyCode::Char('@') => self.user_action(UserAction::Mention),
             KeyCode::Char('w') => self.user_action(UserAction::Whisper),
             KeyCode::Char('l') => self.user_action(UserAction::Lxmf),
+            KeyCode::Char('u') => self.user_action(UserAction::ToggleMute),
             KeyCode::Enter => self.user_action(UserAction::ALL[i]),
             _ => {}
         }
@@ -271,6 +353,14 @@ impl App {
             }
             UserAction::CopyLxmf => self.copy_address(&hex::encode(user.lxmf), &format!("{}'s", user.name)),
             UserAction::CopyIdentity => self.copy(&hex::encode(&user.identity), &format!("{}'s identity hash", user.name)),
+            UserAction::ToggleMute => {
+                let Some((index, _)) = self.channels.active() else { return };
+                match self.set_sender_muted(index, &user.identity, !user.muted) {
+                    Ok(()) if user.muted => self.notify(format!("Notifications from {} are on again", user.name)),
+                    Ok(()) => self.notify(format!("Notifications from {} are muted on this hub", user.name)),
+                    Err(e) => self.warn(e),
+                }
+            }
         }
     }
 }

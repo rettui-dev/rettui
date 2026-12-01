@@ -1800,6 +1800,20 @@ function base64url(buffer) {
   return btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// Mute every notification for a while, from the Status page: how it stands
+// and the lengths to choose. The server keeps the end as a time.
+function snoozeControl(snooze) {
+  const set = (length, said) => async () => {
+    await attempt(() => api.post('/notifications/snooze', { for: length }), said);
+  };
+  return el('div', {},
+    el('div', { class: snooze.active ? 'state-warn' : 'dim', text: snooze.active ? `Notifications ${snooze.text}` : 'Notifications are on' }),
+    el('div', { class: 'row' },
+      [['15m', '15 minutes'], ['1h', '1 hour'], ['8h', '8 hours'], ['on', 'Until I turn them on']].map(([length, text]) =>
+        el('button', { text, onclick: set(length, `Notifications are muted${length === 'on' ? '' : ` for ${text}`}`) })),
+      snooze.active ? el('button', { text: 'Turn on now', onclick: set('off', 'Notifications are on') }) : null));
+}
+
 // A muted conversation, room or hub, in its list.
 function mutedMark() {
   return el('span', { class: 'muted-mark', title: 'Notifications off', 'aria-label': 'notifications off', text: ' 🔕' });
@@ -5753,7 +5767,7 @@ app.views.channels = {
       $('header', this.membersPanel).textContent = `Members ${view.members.length}`;
       this.members.replaceChildren(...view.members.map((member) => el('div', {
         class: 'member' + (member.own ? ' own' : member.partial ? '' : ' clickable'),
-        text: member.name,
+        text: member.name + (member.muted ? ' 🔕' : ''),
         title: member.own ? 'You' : member.partial ? 'Only part of their identity is known until they say something here' : 'Message this user',
         onclick: member.own || member.partial ? null : (e) => this.userMenu(e, member.src),
       })));
@@ -5815,7 +5829,13 @@ app.views.channels = {
       el('span', { class: 'label', text: 'Auto' }), el('span', {},
         el('label', {}, el('input', { type: 'checkbox', checked: hub.auto_connect, onchange: () => this.hubAction(hub.hash, 'auto') }), ' reconnect automatically')),
       el('span', { class: 'label', text: 'Limits' }), el('span', { text: `${hub.limits.message_bytes} bytes per message, ${hub.limits.rooms} rooms` }),
-      el('span', { class: 'label', text: 'Notify' }), el('span', { text: `${{ all: 'all messages', mentions: 'mentions and whispers', off: 'off' }[hub.notify]} (the bell above; each room can differ)` }))];
+      el('span', { class: 'label', text: 'Notify' }), el('span', { text: `${{ all: 'all messages', mentions: 'mentions and whispers', off: 'off' }[hub.notify]} (the bell above; each room can differ)` }),
+      ...(hub.muted.length ? [el('span', { class: 'label', text: 'Muted users' }), el('div', {},
+        el('div', { class: 'dim', text: 'No notifications from them on this hub; their messages still show.' }),
+        hub.muted.map((user) => el('div', { class: 'row' }, el('span', { text: user.name }),
+          el('button', { text: 'Unmute', onclick: async () => {
+            if (await this.hubAction(hub.hash, 'unmute', { src: user.src })) this.update();
+          } }))))] : []))];
     if (hub.motd) nodes.push(el('div', { class: 'motd', text: hub.motd }));
     if (hub.available) {
       nodes.push(el('div', { class: 'public-rooms' },
@@ -6082,7 +6102,13 @@ app.views.channels = {
       }, !this.view.whisper),
       item('LXMF message', user.lxmf_known ? user.lxmf : 'no announce seen yet', () => openConversation(user.lxmf)),
       item('Copy LXMF address', null, () => copyAddress(user.lxmf_link || user.lxmf, `${user.name}'s`)),
-      item('Copy identity hash', null, () => copy(src, `${user.name}'s identity hash`)));
+      item('Copy identity hash', null, () => copy(src, `${user.name}'s identity hash`)),
+      // Their messages still show; only their notifications stop.
+      item(user.muted ? 'Notify of their messages again' : 'Mute their notifications on this hub', null, async () => {
+        if (!await this.hubAction(this.selected.hub, user.muted ? 'unmute' : 'mute', { src })) return;
+        toast(user.muted ? `Notifications from ${user.name} are on again` : `Notifications from ${user.name} are muted on this hub`);
+        this.update();
+      }));
     document.body.append(menu);
     const rect = event.currentTarget.getBoundingClientRect();
     const left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8);
@@ -8445,6 +8471,7 @@ app.views.status = {
       // The database was made (older versions can't read it), or can't be used.
       ...(s.db_notice ? [label('Peers and keys'), el('div', { style: `max-width:40em;color:var(${s.db_notice.refused ? '--red' : '--yellow'})`, text: s.db_notice.text })] : []),
       label('Notifications'), notifications.describe(),
+      label('Snooze'), snoozeControl(s.snooze),
       label('Theme'), el('select', { title: 'This browser\'s colours', onchange: (e) => theme.set(e.target.value) },
         [['auto', 'As the device is set'], ['dark', 'Dark'], ['light', 'Light']]
           .map(([value, text]) => el('option', { value, text, selected: value === theme.chosen() }))),

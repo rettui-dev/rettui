@@ -32,6 +32,10 @@ room offers:
 - **Accept** and **Decline** on a challenge to a game that's waiting for an
   answer.
 
+[Snoozing notifications](Notifications) (Status > *Snooze*) and
+[muting a user in a hub](RRC-Chat#muting-a-user) stop them here too:
+rettui doesn't send the app a notification it is holding back.
+
 A newer notification about the same chat replaces the older one, and one
 goes away when the chat is read here or on another device. Buttons show
 only where the desktop supports them (GNOME, for one, shows only the

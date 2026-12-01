@@ -82,6 +82,7 @@ pub fn router(state: WebState) -> Router {
         .route("/push/subscribe", post(push_subscribe))
         .route("/push/unsubscribe", post(push_unsubscribe))
         .route("/push/showing", post(push_showing))
+        .route("/notifications/snooze", post(snooze_notifications))
         .route("/conversations", get(conversations).post(new_conversation))
         .route("/search", get(search_messages))
         .route("/sign-out-others", post(sign_out_others))
@@ -1198,6 +1199,20 @@ async fn events(State(state): State<WebState>, Query(query): Query<EventsQuery>,
 // ---- Web Push ---------------------------------------------------------------
 
 /// This server's key, which browsers subscribe with.
+#[derive(Deserialize)]
+struct SnoozeBody {
+    /// `15m`, `1h`, `8h`, `on` (until turned back on) or `off`.
+    #[serde(rename = "for")]
+    length: String,
+}
+
+/// Hold back every notification for a while, or turn them back on.
+async fn snooze_notifications(State(state): State<WebState>, axum::Json(body): axum::Json<SnoozeBody>) -> ApiResult {
+    let snooze = crate::app::notify::Snooze::parse(&body.length).ok_or_else(|| bad(format!("unknown snooze {}", body.length)))?;
+    state.write(move |o| o.app.snooze_notifications(snooze)).await?;
+    ok()
+}
+
 async fn push_key(State(state): State<WebState>) -> ApiResult {
     Ok(axum::Json(json!({ "key": state.push.public_key() })))
 }
@@ -2280,6 +2295,13 @@ async fn hub_action(
                         hex::decode(body.src.trim()).ok().filter(|id| id.len() == 16).ok_or_else(|| bad("not a user identity"))?;
                     let key = app.open_whisper(index, &identity);
                     return Ok(json!({ "ok": true, "room": key }));
+                }
+                // Notifications from one user on this hub, or not (their
+                // messages still show).
+                "mute" | "unmute" => {
+                    let identity =
+                        hex::decode(body.src.trim()).ok().filter(|id| id.len() == 16).ok_or_else(|| bad("not a user identity"))?;
+                    app.set_sender_muted(index, &identity, action == "mute").map_err(bad)?;
                 }
                 _ => return Err(bad(format!("unknown hub action {action}"))),
             }

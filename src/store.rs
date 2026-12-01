@@ -599,6 +599,10 @@ pub struct Store {
     /// Emoji picked lately, newest first (for the pickers).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub recent_emoji: Vec<String>,
+    /// Notifications are muted until this time (Unix seconds); `u64::MAX`
+    /// until turned back on. Older versions ignore it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notify_muted_until: Option<u64>,
     /// What loading did to files of earlier versions, for the app's log.
     #[serde(skip)]
     pub migration_notes: Vec<String>,
@@ -898,6 +902,10 @@ pub struct HubConfig {
     /// hub's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub room_notify: BTreeMap<String, NotifyLevel>,
+    /// Senders (identity hashes, hex) whose messages notify nothing here;
+    /// their lines still show in the rooms.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub muted: BTreeSet<String>,
 }
 
 /// What in an RRC room (or a hub's rooms) gets a notification.
@@ -1091,6 +1099,7 @@ impl Store {
             repos: self.repos.clone(),
             git_pages: self.git_pages.clone(),
             recent_emoji: self.recent_emoji.clone(),
+            notify_muted_until: self.notify_muted_until,
             migration_notes: Vec::new(),
             rewrite_store: false,
             db_notice: None,

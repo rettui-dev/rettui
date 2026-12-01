@@ -1857,6 +1857,7 @@ impl App {
         self.tables_tick();
         self.speed_tick();
         self.channels_tick();
+        self.snooze_tick();
         self.watch_connection();
         self.refresh_partials();
         self.update_retained(false);

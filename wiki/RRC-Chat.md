@@ -30,11 +30,28 @@ host. rettui works with each of them, as they differ (see
   `/disconnect`, and hub moderation commands such as `/mode`, `/kick` and
   `/op`. `/msg <nick> [text]` (also `/w`) whispers on hubs that support it
   (with no text, it opens the conversation), and `/dm <nick> [text]` sends
-  an LXMF message instead. `/help` lists them all. Commands rettui doesn't
+  an LXMF message instead. `/mute <nick>`, `/unmute <nick>` and `/muted`
+  [mute a user's notifications](#muting-a-user). `/help` lists them all. Commands rettui doesn't
   have go to the hub as typed, since hubs have their own (rrc-hub's
   `/history`, `/away` or `/seen`, say), and the hub says if it doesn't
   have one. `/quote <text>` sends any text to the hub: `/quote /help` for
   the hub's own help.
+- **Muting a user:** a user who sends ten short messages for one point can
+  be muted on a hub, so that they stop notifying you while everything they
+  say still shows in the room (and counts as unread).
+  - **Terminal UI:** open the user menu (click a name, or `m`) and press `u`,
+    or type `/mute <nick>`; `/unmute <nick>` undoes it and `/muted` lists who
+    is muted. Muted users show *muted* in the member list.
+  - **Web UI:** the user menu has *Mute their notifications on this hub*
+    (and *Notify of their messages again*); muted members show 🔕, and the
+    hub's page lists the muted users with an **Unmute** button.
+  - **What it silences:** every notification from that person on that hub:
+    rooms, whispers, and **mentions of you**. Other hubs are not affected.
+    Their messages are not hidden or deleted. A user is muted by their
+    identity, so a changed nick doesn't escape it; only someone whose whole
+    identity is known (once they have said something) can be muted.
+  - **Saved with the hub** (`muted`, in the store file, which older versions
+    ignore).
 - **Rooms and whispers:** a hub can't add rooms you never joined to your list, and rettui keeps at most 100 whisper conversations per hub.
 - **Nicks:** a new nick (`/nick`) goes with your next message, as in
   NomadNet. A hub may give you another than you asked for (rrc-hub keeps
