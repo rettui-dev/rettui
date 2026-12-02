@@ -84,7 +84,7 @@ that commit on GitHub, or, when the build is exactly a tagged release, to the
 release's page. A build made with changes that no commit has shows
 `<hash>-dirty`, and one made without git (a source archive) shows `unknown`;
 neither has a link. If you build without a `.git` folder, set `RETTUI_COMMIT`
-(the full hash) and, for a release, `RETTUI_TAG` (such as `v2.1.0`) when you
+(the full hash) and, for a release, `RETTUI_TAG` (such as `v2.1.1`) when you
 run `cargo build`.
 
 Checks count releases only. To be offered prereleases too (release

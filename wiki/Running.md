@@ -231,7 +231,7 @@ curl http://127.0.0.1:8741/stats.json
 ```json
 {
   "version": 1,
-  "rettui_version": "2.1.0",
+  "rettui_version": "2.1.1",
   "rettui_commit": "0123456789abcdef0123456789abcdef01234567",
   "rettui_release": true,
   "generated_at": 1763528000,
