@@ -36,22 +36,6 @@ host. rettui works with each of them, as they differ (see
   `/history`, `/away` or `/seen`, say), and the hub says if it doesn't
   have one. `/quote <text>` sends any text to the hub: `/quote /help` for
   the hub's own help.
-- **Muting a user:** a user who sends ten short messages for one point can
-  be muted on a hub, so that they stop notifying you while everything they
-  say still shows in the room (and counts as unread).
-  - **Terminal UI:** open the user menu (click a name, or `m`) and press `u`,
-    or type `/mute <nick>`; `/unmute <nick>` undoes it and `/muted` lists who
-    is muted. Muted users show *muted* in the member list.
-  - **Web UI:** the user menu has *Mute their notifications on this hub*
-    (and *Notify of their messages again*); muted members show 🔕, and the
-    hub's page lists the muted users with an **Unmute** button.
-  - **What it silences:** every notification from that person on that hub:
-    rooms, whispers, and **mentions of you**. Other hubs are not affected.
-    Their messages are not hidden or deleted. A user is muted by their
-    identity, so a changed nick doesn't escape it; only someone whose whole
-    identity is known (once they have said something) can be muted.
-  - **Saved with the hub** (`muted`, in the store file, which older versions
-    ignore).
 - **Rooms and whispers:** a hub can't add rooms you never joined to your list, and rettui keeps at most 100 whisper conversations per hub.
 - **Nicks:** a new nick (`/nick`) goes with your next message, as in
   NomadNet. A hub may give you another than you asked for (rrc-hub keeps
@@ -141,6 +125,24 @@ host. rettui works with each of them, as they differ (see
   rejoin your rooms quietly. A hub that can't be reached is tried again
   after 2 seconds, then less and less often, up to every 15 minutes. Quitting leaves hubs properly, so others
   see you go at once.
+
+## Muting a user
+
+A user who sends ten short messages for one point can be muted on a hub, so that they stop notifying you while everything they say still shows in the room (and counts as unread).
+
+- **Terminal UI:** open the user menu (click a name, or `m`) and press `u`,
+  or type `/mute <nick>`; `/unmute <nick>` undoes it and `/muted` lists who
+  is muted. Muted users show *muted* in the member list.
+- **Web UI:** the user menu has *Mute their notifications on this hub*
+  (and *Notify of their messages again*); muted members show 🔕, and the
+  hub's page lists the muted users with an **Unmute** button.
+- **What it silences:** every notification from that person on that hub:
+  rooms, whispers, and **mentions of you**. Other hubs are not affected.
+  Their messages are not hidden or deleted. A user is muted by their
+  identity, so a changed nick doesn't escape it; only someone whose whole
+  identity is known (once they have said something) can be muted.
+- **Saved with the hub** (`muted`, in the store file, which older versions
+  ignore).
 
 ## Hubs differ
 
