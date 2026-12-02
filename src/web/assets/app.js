@@ -2052,7 +2052,7 @@ async function openHubLink(link) {
 
 function browse(url) {
   switchTab('browser');
-  app.views.browser.go(url);
+  app.views.browser.show(url);
 }
 
 // Pages, addresses and hubs written in chat, as rettui's src/links.rs
@@ -6579,6 +6579,9 @@ app.views.browser = {
     this.tab = {};
     this.tabs = [this.tab];
     this.tabStrip = el('div', { class: 'page-tabs hidden' });
+    // The open tabs on a phone's list, where the strip (in the page's pane,
+    // and shrunk by scrolling) can't be relied on to be in reach.
+    this.openTabs = el('div', { class: 'open-tabs phone-only hidden', role: 'group', 'aria-label': 'Open tabs' });
     this.paneList = el('div', { class: 'scroll' });
     this.paneTabs = el('div', { class: 'subtabs' });
     this.search = el('input', {
@@ -6624,6 +6627,8 @@ app.views.browser = {
       find: el('button', { text: 'Find', title: 'Find in the page (f)', onclick: () => this.openFind() }),
       repos: el('button', { class: 'tool', text: 'Keep repos', title: 'Keep every repository this page links to, in the Repos section',
         onclick: () => this.page && app.views.repos.keepLinked(this.page.source) }),
+      // Phone: the tabs open, on the list; its count shows when there are several.
+      tabCount: el('button', { class: 'phone-only tab-count hidden', onclick: () => setPane(this, 'list') }),
       newTab: el('button', { text: '+', 'data-label': 'New tab', 'aria-label': 'New tab', title: 'A new tab (T); Ctrl+click or middle-click a link opens it in one',
         onclick: () => this.newTab() }),
       clear: el('button', { class: 'tool', text: 'Clear cache', onclick: async () => {
@@ -6657,9 +6662,9 @@ app.views.browser = {
         el('button', { class: 'phone-only', text: 'Address…', onclick: () => {
           setPane(this, 'detail');
           this.address.focus();
-        } }), this.search), this.paneList),
+        } }), this.search), this.openTabs, this.paneList),
       el('section', { class: 'panel grow pane-main' }, this.tabStrip,
-        el('div', { class: 'toolbar' }, this.buttons.back, this.buttons.home, this.address, el('button', { class: 'primary', text: 'Go', onclick: () => this.go(this.address.value) }),
+        el('div', { class: 'toolbar' }, this.buttons.back, this.buttons.home, this.buttons.tabCount, this.address, el('button', { class: 'primary', text: 'Go', onclick: () => this.go(this.address.value) }),
           tools,
           // On a phone the page's buttons wait behind ⋯.
           el('button', { class: 'phone-only', text: '⋯', title: 'More', 'aria-label': 'More actions', onclick: (e) => {
@@ -7126,22 +7131,40 @@ app.views.browser = {
     if (flip) e.preventDefault();
     const empty = !this.page && !this.loading;
     if (newTabs() !== flip && !empty) {
-      // A node's home page already open in a tab is shown, not opened again.
-      const open = this.tabOnHome(url);
-      if (open) this.showTab(open);
+      // A page or node already open in a tab is shown, not opened again.
+      const open = this.tabFor(url);
+      if (open) this.pickTab(open);
       else this.newTab(url);
     } else this.go(url);
   },
 
-  // The tab on `url` if it is a node's home page (or the bare node), what
-  // it is loading counting as where it is.
-  tabOnHome(url) {
-    const home = /^[0-9a-f]{32}$/i.test(url) ? `${url}:/page/index.mu` : url;
-    if (!/^[0-9a-f]{32}:\/page\/index\.mu$/i.test(home)) return null;
-    return this.tabs.find((tab) => {
+  // A page or node from outside the Browser (a link in a chat, the peers
+  // list): the tab it is open in, else the tab shown.
+  show(url) {
+    const open = this.tabFor(url);
+    if (open) this.pickTab(open);
+    else this.go(url);
+  },
+
+  // Show a tab, and on a phone its page (not the list).
+  pickTab(tab) {
+    this.showTab(tab);
+    setPane(this, 'detail');
+  },
+
+  // The tab open on `url`, what a tab is loading counting as where it is.
+  // For a node's home page (or the bare node) that is a tab on the home
+  // page, else any tab on that node; any other page must match exactly.
+  tabFor(url) {
+    const text = typeof url === 'string' ? url.trim().toLowerCase() : '';
+    const node = /^([0-9a-f]{32})(?::\/page\/index\.mu)?$/.exec(text)?.[1];
+    const where = (tab) => {
       const [page, loading] = tab === this.tab ? [this.page, this.loading] : [tab.page, tab.loading];
-      return (loading ? loading.url : page?.url)?.toLowerCase() === home.toLowerCase();
-    }) || null;
+      return (loading ? loading.url : page?.url)?.toLowerCase() || '';
+    };
+    if (!node) return text ? this.tabs.find((tab) => where(tab) === text) || null : null;
+    const onNode = this.tabs.filter((tab) => /^[0-9a-f]{32}/.exec(where(tab))?.[0] === node);
+    return onNode.find((tab) => where(tab) === `${node}:/page/index.mu`) || onNode.find((tab) => tab === this.tab) || onNode[0] || null;
   },
 
   // A page that came for a tab out of sight.
@@ -7216,7 +7239,38 @@ app.views.browser = {
     this.showTab(this.tabs[(this.tabs.indexOf(this.tab) + step + count) % count]);
   },
 
+  // The name a tab shows.
+  tabName(tab) {
+    const shown = tab === this.tab;
+    const page = shown ? this.page : tab.page;
+    const loading = shown ? this.loading : tab.loading;
+    return page ? pageName(page) : loading ? 'Loading…' : 'New tab';
+  },
+
+  // On a phone: the tabs on the list, and their count by the address.
+  renderOpenTabs() {
+    const count = this.tabs.length;
+    const several = count > 1;
+    this.openTabs.classList.toggle('hidden', !several);
+    this.buttons.tabCount.classList.toggle('hidden', !several);
+    if (!several) {
+      this.openTabs.replaceChildren();
+      return;
+    }
+    Object.assign(this.buttons.tabCount, { textContent: String(count), title: `Open tabs (${count})` });
+    this.buttons.tabCount.setAttribute('aria-label', `Open tabs (${count})`);
+    this.openTabs.replaceChildren(el('div', { class: 'open-tabs-head dim', text: `Open tabs (${count})` }), ...this.tabs.map((tab) => {
+      const shown = tab === this.tab;
+      const name = this.tabName(tab);
+      const loading = shown ? this.loading : tab.loading;
+      return el('div', { class: 'open-tab' + (shown ? ' active' : '') },
+        el('button', { class: 'open-tab-name', text: (loading ? '⟳ ' : '') + name, 'aria-current': shown ? 'page' : null, onclick: () => this.pickTab(tab) }),
+        el('button', { class: 'open-tab-close', text: '×', 'aria-label': `Close ${name}`, onclick: () => this.closeTab(tab) }));
+    }));
+  },
+
   renderTabs() {
+    this.renderOpenTabs();
     // Always, when pages open in new tabs.
     const many = this.tabs.length > 1 || newTabs();
     this.tabStrip.classList.toggle('hidden', !many);
