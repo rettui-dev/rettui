@@ -11,7 +11,7 @@
 # Both base images are pinned by digest (the multi-arch index), so every build starts from the same
 # image. Dependabot proposes newer ones (.github/dependabot.yml); to move by hand,
 # `docker buildx imagetools inspect <image:tag>` gives the digest.
-FROM rust:1.100.0-slim-bookworm@sha256:bb875b0f8ce726053e259034848c471840e96bfe591fd52556178ae9a05e6126 AS build
+FROM rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS build
 WORKDIR /src
 # The Reticulum and LXMF libraries are git submodules in deps/;
 # Codec2 is vendored in vendor/.
