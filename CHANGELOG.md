@@ -2,12 +2,18 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## v2.1.2
+
+Changes since v2.1.1: a page you saved before its node had a name now shows the node's name in the Saved list once it is known.
+
+### Fixed
+- **Saved pages show the node's name once it is known:** a page saved before its node had a name (reached by a link or an address) was listed as `<abcdef123456>` for good. The Saved list (terminal and web UI, and its search) now uses the node's current name: your own name for it, else the one it announces. See [NomadNet Browsing](https://github.com/rettui-dev/rettui/wiki/NomadNet-Browsing).
+
 ## v2.1.1
 
 Changes since v2.1.0: snoozing all notifications for 15 minutes, 1 hour, 8 hours or until you turn them on (`Z` in the terminal UI, *Snooze* in the web UI), muting one user's notifications on an RRC hub (their messages still show), the Status page shows the commit the build was made from (linked on GitHub in the web UI), the stats page can list each interface by name as up or down (if you ask), and, in the web UI on a phone, tapping a NomadNet node that is already open in a Browser tab now shows that tab instead of doing nothing, and the Browser has a list of the open tabs you can switch between.
 
 ### Fixed
-- **Saved pages show the node's name once it is known:** a page saved before its node had a name (reached by a link or an address) was listed as `<abcdef123456>` for good. The Saved list (terminal and web UI, and its search) now uses the node's current name: your own name for it, else the one it announces. See [NomadNet Browsing](https://github.com/rettui-dev/rettui/wiki/NomadNet-Browsing).
 - **Tapping an open node in the Browser, on a phone:** the web UI now switches to the node's open tab (and its page) instead of leaving the list on screen, and it finds the tab even when you have gone further into the node's pages. See [NomadNet Browsing](https://github.com/rettui-dev/rettui/wiki/NomadNet-Browsing).
 
 ### Added
