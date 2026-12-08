@@ -12,6 +12,7 @@ use super::testing::{TOKEN, TestWeb};
 static DOWNLOADS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use crate::lxmf::{Extras, InboundMessage};
 use crate::net::{NetCommand, NetEvent, PeerKind};
+use crate::store::{Bookmark, Peer};
 
 /// Someone to talk to.
 const BOB: &str = "abababababababababababababababab";
@@ -322,6 +323,25 @@ async fn state_settings_and_the_little_things() {
     assert!(subscribed.status == StatusCode::OK || subscribed.status == StatusCode::BAD_REQUEST, "{}", subscribed.text());
     assert_eq!(web.post("/api/push/showing", json!({ "endpoint": endpoint, "showing": true })).await.status, StatusCode::OK);
     assert_eq!(web.post("/api/push/unsubscribe", json!({ "endpoint": endpoint })).await.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_saved_page_shows_the_name_its_node_has_now() {
+    let web = TestWeb::start("saved-names");
+    let node = "ab".repeat(16);
+    let url = format!("{node}:/page/news.mu");
+    let hash = node.clone();
+    web.with(move |app| app.store.saved.push(Bookmark { name: format!("<{}> · news.mu", &hash[..12]), url })).await;
+    let name = |saved: serde_json::Value| saved[0]["name"].as_str().unwrap().to_string();
+    assert_eq!(name(web.get("/api/saved").await.json()), "<abababababab> · news.mu");
+    let hash = node.clone();
+    web.with(move |app| {
+        app.store.peers.insert(hash, Peer { kind: PeerKind::Nomad, name: Some("Town".into()), hops: 1, last_seen: 1 });
+    })
+    .await;
+    assert_eq!(name(web.get("/api/saved").await.json()), "Town · news.mu");
+    web.with(move |app| app.store.update_contact(&node, |c| c.alias = Some("Mine".into()))).await;
+    assert_eq!(name(web.get("/api/saved").await.json()), "Mine · news.mu");
 }
 
 #[tokio::test]

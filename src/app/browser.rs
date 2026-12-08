@@ -674,12 +674,29 @@ impl App {
 
     /// A name for a saved page: the node's name, plus the page path.
     pub fn bookmark_name(&self, location: &Location) -> String {
-        let node = self.store.display_name(&hex::encode(location.node));
-        if location.path == crate::nomad::paths::INDEX_PATH {
+        Self::name_page(self.store.display_name(&hex::encode(location.node)), &location.path)
+    }
+
+    fn name_page(node: String, path: &str) -> String {
+        if path == crate::nomad::paths::INDEX_PATH {
             node
         } else {
-            format!("{node} · {}", location.path.trim_start_matches(crate::nomad::paths::PAGE_PREFIX))
+            format!("{node} · {}", path.trim_start_matches(crate::nomad::paths::PAGE_PREFIX))
         }
+    }
+
+    /// What a saved page is called now. The name kept with it was made when it
+    /// was saved, perhaps before the node's name was known, so a name the node
+    /// has gained since (an alias or its announce) wins over a stored `<hash>`.
+    pub fn saved_name(&self, saved: &Bookmark) -> String {
+        if let Some(location) = resolve_url(&saved.url, None) {
+            let key = hex::encode(location.node);
+            let named = self.store.contacts.get(&key).is_some_and(|c| c.alias.is_some()) || self.store.announced_name(&key).is_some();
+            if named {
+                return Self::name_page(self.store.display_name(&key), &location.path);
+            }
+        }
+        saved.name.clone()
     }
 
     pub fn set_identify(&mut self, node: Hash, on: bool) {
@@ -832,7 +849,7 @@ impl App {
     pub fn browser_saved(&self) -> Vec<(usize, &Bookmark)> {
         let terms = self.browser.search.terms();
         let saved = self.store.saved.iter().enumerate();
-        saved.filter(|(_, b)| matches_text(&terms, &[&b.name, &b.url])).collect()
+        saved.filter(|(_, b)| matches_text(&terms, &[&self.saved_name(b), &b.url])).collect()
     }
 
     fn pane_len(&self) -> usize {
@@ -1367,7 +1384,7 @@ mod tests {
     }
 
     fn saved_names(app: &App) -> Vec<String> {
-        app.browser_saved().iter().map(|(_, b)| b.name.clone()).collect()
+        app.browser_saved().iter().map(|(_, b)| app.saved_name(b)).collect()
     }
 
     #[test]

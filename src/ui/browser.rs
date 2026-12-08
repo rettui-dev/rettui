@@ -405,7 +405,7 @@ fn draw_browser_pane(frame: &mut Frame, app: &mut App, area: Rect) {
                     let open = current.as_ref().is_some_and(|(url, _)| *url == b.url);
                     let marker = if open { "▸ " } else { "  " };
                     let mut spans = vec![Span::styled(marker, Style::default().fg(accent()))];
-                    spans.extend(row(&b.name, &b.url));
+                    spans.extend(row(&app.saved_name(b), &b.url));
                     ListItem::new(Line::from(spans))
                 })
                 .collect(),
@@ -527,6 +527,30 @@ mod tests {
         app.on_paste("zz");
         let shown = screen(&mut app);
         assert!(shown.contains("Nothing matches “cccczz”"), "{shown}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_saved_page_gets_its_node_name_once_it_is_known() {
+        let dir = std::env::temp_dir().join(format!("rettui-ui-saved-name-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let node = "ab".repeat(16);
+        let mut store = Store::default();
+        store.saved.push(crate::store::Bookmark { name: "<abababababab>".into(), url: format!("{node}:/page/index.mu") });
+        let mut app = crate::app::test_app(&dir, Settings::default(), store);
+        app.tab = Tab::Browser;
+        assert!(screen(&mut app).contains("<abababababab>"));
+        // The announce arrives.
+        app.store.peers.insert(node.clone(), Peer { kind: PeerKind::Nomad, name: Some("Town Hall".into()), hops: 1, last_seen: 1 });
+        let shown = screen(&mut app);
+        assert!(shown.contains("Town Hall") && !shown.contains("<abababababab>"), "{shown}");
+        // Your own name for it wins, and searching uses it.
+        app.store.update_contact(&node, |c| c.alias = Some("Mine".into()));
+        for c in "/mine".chars() {
+            app.on_key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+        }
+        let shown = screen(&mut app);
+        assert!(shown.contains("Saved 1/1") && shown.contains("Mine") && !shown.contains("Town Hall"), "{shown}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
