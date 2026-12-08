@@ -25,6 +25,7 @@ Changes since v2.1.0: snoozing all notifications for 15 minutes, 1 hour, 8 hours
 
 ### Security
 - **curve25519-dalek advisory RUSTSEC-2026-0620:** a bug in the library's AVX-512 backend gives wrong results for scalar multiplication. rettui is not affected: it uses curve25519-dalek 4.1.3, which has no AVX-512 backend (that arrived in 4.2.0, and 5.0.0 only uses it when built for it). The advisory is listed in `deny.toml` with that reason until Reticulum moves to 5.1.0 or later.
+- **serde_json advisories RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659:** rettui reads JSON from the network and from the web UI's API with serde_json, so it now uses 1.0.157, which has the fixes. Also moved off a yanked pin-project-lite release (0.2.19).
 
 ## v2.1.0
 
