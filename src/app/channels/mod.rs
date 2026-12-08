@@ -199,6 +199,25 @@ fn same_identity(a: &[u8], b: &[u8]) -> bool {
     !short.is_empty() && (short == long || (short.len() >= 6 && short.len() < long.len() && long.starts_with(short)))
 }
 
+/// The lengths of the identities in `members`: someone known by the start
+/// of their identity is found by looking up each of these starts of it.
+fn member_lengths(members: &BTreeSet<Vec<u8>>) -> BTreeSet<usize> {
+    members.iter().map(Vec::len).collect()
+}
+
+/// Remove from `members` everyone `gone` names, by all of their identity or
+/// its start. The starts are looked up by length (as in
+/// [`Hub::add_members`]), so a long list of who left costs about as much as
+/// the list, not the list times the room.
+fn remove_members(members: &mut BTreeSet<Vec<u8>>, gone: &[Vec<u8>]) {
+    let lengths = member_lengths(members);
+    for id in gone {
+        for &len in lengths.range(..=id.len()) {
+            members.remove(&id[..len]);
+        }
+    }
+}
+
 /// The TS #39 skeleton of `text`: what it looks like, with look-alike
 /// letters and brackets the same and invisible characters gone.
 fn skeleton(text: &str) -> String {
@@ -662,6 +681,33 @@ impl Hub {
     fn add_member(&mut self, room: &str, identity: &[u8]) -> bool {
         let members = self.members.entry(room.to_string()).or_default();
         let partial: Vec<Vec<u8>> = members.iter().filter(|m| m.len() < identity.len() && identity.starts_with(m)).cloned().collect();
+        self.take_in(room, identity, partial)
+    }
+
+    /// Add members of `room`, as [`add_member`](Self::add_member) does: those
+    /// who are new here.
+    fn add_members(&mut self, room: &str, identities: &[Vec<u8>]) -> Vec<Vec<u8>> {
+        // A member list from the hub can name everyone in a big room: going
+        // through the room for each of them is the room's size squared. The
+        // starts of an identity that are members are looked up instead, by
+        // the lengths the members' identities have (kept up to date).
+        let mut lengths = self.members.get(room).map(member_lengths).unwrap_or_default();
+        let mut new = Vec::new();
+        for identity in identities {
+            let members = self.members.entry(room.to_string()).or_default();
+            let partial: Vec<Vec<u8>> = lengths.range(..identity.len()).filter_map(|&len| members.get(&identity[..len])).cloned().collect();
+            lengths.insert(identity.len());
+            if self.take_in(room, identity, partial) {
+                new.push(identity.clone());
+            }
+        }
+        new
+    }
+
+    /// `identity` is a member of `room` in place of `partial`, the starts of
+    /// it that were: their nicks are its. Whether it's new here.
+    fn take_in(&mut self, room: &str, identity: &[u8], partial: Vec<Vec<u8>>) -> bool {
+        let members = self.members.entry(room.to_string()).or_default();
         for prefix in &partial {
             members.remove(prefix);
         }
