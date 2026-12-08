@@ -1054,17 +1054,31 @@ mod tests {
     fn an_offer_reaches_the_node_only_with_a_peering_key_that_is_work() {
         use lxmf_core::constants::STAMP_WORKBLOCK_EXPAND_ROUNDS_PEERING;
         let (local, remote, cost) = ([1; 16], [2; 16], 8.0);
-        let mut id = [0u8; 32];
-        id[..16].copy_from_slice(&local);
-        id[16..].copy_from_slice(&remote);
-        let Some((key, _)) = lxmf_core::stamper::generate_stamp(
-            &id,
-            cost,
-            STAMP_WORKBLOCK_EXPAND_ROUNDS_PEERING,
-            &lxmf_core::stamper::StampControl::default(),
-        )
-        .unwrap() else {
-            panic!("no key")
+        let other = [3; 16];
+        let pair = |a: &[u8; 16], b: &[u8; 16]| {
+            let mut id = [0u8; 32];
+            id[..16].copy_from_slice(a);
+            id[16..].copy_from_slice(b);
+            id
+        };
+        let id = pair(&local, &remote);
+        let other_id = pair(&local, &other);
+        // At this cost a key for one identity is also work for another about
+        // one time in 256, so draw again until it isn't: the test then
+        // doesn't depend on chance.
+        let key = loop {
+            let Some((key, _)) = lxmf_core::stamper::generate_stamp(
+                &id,
+                cost,
+                STAMP_WORKBLOCK_EXPAND_ROUNDS_PEERING,
+                &lxmf_core::stamper::StampControl::default(),
+            )
+            .unwrap() else {
+                panic!("no key")
+            };
+            if !lxmf_core::stamper::validate_peering_key(&other_id, &key, cost) {
+                break key;
+            }
         };
         let offer = |key: &[u8]| encode(&Value::Array(vec![Value::Binary(key.to_vec()), Value::Array(vec![Value::Binary(vec![7; 32])])]));
         let refusal = |data: &[u8], remote: Option<&Hash>, blocked: bool| offer_refusal(data, remote, blocked, &local, cost);
@@ -1075,7 +1089,6 @@ mod tests {
         let zeros = offer(&[0; 32]);
         assert!(!lxmf_core::stamper::validate_peering_key(&id, &[0; 32], cost), "a key of nothing is not work");
         assert_eq!(refusal(&zeros, Some(&remote), false), Some(PeerError::InvalidKey));
-        let other = [3; 16];
         assert!(refusal(&offer(&key), Some(&other), false).is_some(), "the key is for one identity");
         // Who it is, and a block.
         assert_eq!(refusal(&offer(&key), None, false), Some(PeerError::NoIdentity));
