@@ -173,7 +173,7 @@ impl App {
                     *members = now;
                 } else {
                     // Someone already here (joining twice) isn't news.
-                    let new: Vec<Vec<u8>> = hashes.iter().filter(|h| hub.add_member(&room, h)).cloned().collect();
+                    let new = hub.add_members(&room, &hashes);
                     if hashes.len() == 1 {
                         joined = new;
                     }
@@ -237,7 +237,7 @@ impl App {
                     Vec::new()
                 } else {
                     // Gone, whether known by all of their identity or its start.
-                    members.retain(|m| !hashes.iter().any(|h| h.starts_with(m)));
+                    super::remove_members(members, &hashes);
                     if hashes.len() == 1 { hashes.clone() } else { Vec::new() }
                 };
                 if let ([parter], Some(nick)) = (left.as_slice(), &env.nick) {
@@ -991,24 +991,73 @@ mod tests {
 
     #[test]
     fn a_join_listing_a_thousand_identities_of_one_nick_is_cheap_and_bounded() {
-        let mut hubs = Hubs::connected("big-join");
+        // The time for 50 JOINED and PARTED listing `n` identities (the best
+        // of three, so a pause on a busy machine doesn't count), and the
+        // nicks kept after.
+        let run = |n: u32| {
+            let ids: Vec<[u8; 16]> = (1..=n)
+                .map(|n| {
+                    let mut id = [0u8; 16];
+                    id[..4].copy_from_slice(&n.to_be_bytes());
+                    id[4] = 5;
+                    id
+                })
+                .collect();
+            let mut best = std::time::Duration::MAX;
+            let mut nicks = 0;
+            for attempt in 0..3 {
+                let mut hubs = Hubs::connected(&format!("big-join-{n}-{attempt}"));
+                hubs.join("lobby", &[OWN, AMY]);
+                hubs.said("lobby", AMY, "carol", "x");
+                let started = std::time::Instant::now();
+                for _ in 0..50 {
+                    hubs.membership(t::JOINED, "lobby", Some(&ids), Some("c\u{0430}rol"));
+                    hubs.membership(t::PARTED, "lobby", Some(&ids), None);
+                }
+                best = best.min(started.elapsed());
+                nicks = hubs.hub().raw_nicks.len();
+            }
+            (best, nicks)
+        };
+        // Not against a fixed time: CI machines differ several times over in
+        // speed. Against the same work for a quarter as many: work that
+        // grows with the list takes about 4 times as long, work that grows
+        // with the list times the room (going through every member for each
+        // one listed) about 16 times, so 10 tells them apart on any machine.
+        let (quarter, _) = run(256);
+        let (all, nicks) = run(1024);
+        assert!(all < quarter * 10, "1024 identities took {all:?}, 256 took {quarter:?}");
+        assert!(nicks <= super::super::MAX_NICKS);
+    }
+
+    #[test]
+    fn a_member_list_puts_full_identities_in_place_of_their_starts() {
+        let mut hubs = Hubs::connected("member-starts");
         hubs.join("lobby", &[OWN, AMY]);
-        hubs.said("lobby", AMY, "carol", "x");
-        let ids: Vec<[u8; 16]> = (1..=1024u32)
-            .map(|n| {
-                let mut id = [0u8; 16];
-                id[..4].copy_from_slice(&n.to_be_bytes());
-                id[4] = 5;
-                id
-            })
-            .collect();
-        let started = std::time::Instant::now();
-        for _ in 0..200 {
-            hubs.membership(t::JOINED, "lobby", Some(&ids), Some("c\u{0430}rol"));
-            hubs.membership(t::PARTED, "lobby", Some(&ids), None);
-        }
-        assert!(started.elapsed() < std::time::Duration::from_secs(20), "took {:?}", started.elapsed());
-        assert!(hubs.hub().raw_nicks.len() <= super::super::MAX_NICKS);
+        let hub = &mut hubs.app.channels.hubs[0];
+        // Known by the start of their identity (from `/who`), with a nick.
+        hub.add_member("lobby", &BOB[..6]);
+        hub.learn_nick(&OWN, None, &BOB[..6], "bob".into());
+        let short_cat = CAT[..8].to_vec();
+        let new = hub.add_members("lobby", &[BOB.to_vec(), short_cat.clone(), CAT.to_vec(), AMY.to_vec()]);
+        // Bob was here (by the start), Amy was here; Cat came, then was named in full.
+        assert_eq!(new, [short_cat]);
+        let members = &hub.members["lobby"];
+        assert!(members.contains(BOB.as_slice()) && !members.contains(&BOB[..6]));
+        assert!(members.contains(CAT.as_slice()) && !members.contains(&CAT[..8]));
+        assert_eq!(hub.nicks.get(BOB.as_slice()).map(String::as_str), Some("bob"), "the nick of the start is the identity's");
+        assert!(hub.add_members("lobby", &[]).is_empty());
+    }
+
+    #[test]
+    fn who_left_is_removed_by_all_of_their_identity_or_its_start() {
+        let mut members: BTreeSet<Vec<u8>> = [OWN.to_vec(), AMY[..6].to_vec(), BOB.to_vec(), CAT.to_vec(), vec![0xc3; 20]].into();
+        super::super::remove_members(&mut members, &[AMY.to_vec(), BOB.to_vec(), vec![0xc3; 4], vec![]]);
+        // Amy by her start, Bob in full; a start of Cat's names nobody, nor does
+        // a longer identity than one named.
+        assert_eq!(members, [OWN.to_vec(), CAT.to_vec(), vec![0xc3; 20]].into());
+        super::super::remove_members(&mut members, &[]);
+        assert_eq!(members.len(), 3);
     }
 
     #[test]
