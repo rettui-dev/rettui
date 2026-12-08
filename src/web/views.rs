@@ -973,7 +973,7 @@ pub fn room(app: &App, hub: &Hub, room: &str, last: Option<usize>) -> Value {
 }
 
 pub fn saved(app: &App) -> Value {
-    json!(app.store.saved.iter().map(|b| json!({ "name": b.name, "url": b.url })).collect::<Vec<_>>())
+    json!(app.store.saved.iter().map(|b| json!({ "name": app.saved_name(b), "url": b.url })).collect::<Vec<_>>())
 }
 
 /// The Repos tab: repositories kept, rngit nodes heard, and who you ask

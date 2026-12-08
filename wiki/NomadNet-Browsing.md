@@ -2,7 +2,8 @@ The Browser tab opens NomadNet pages (written in Micron) from nodes on the
 network.
 
 - **Finding nodes:** the Browser tab has a pane with two lists: Saved (pages
-  you saved with `s`) and Nodes (every NomadNet node heard, newest first).
+  you saved with `s`; each shows the node's name as it is now, so a page saved
+  before the node announced gets the name once it does, or the name you give it) and Nodes (every NomadNet node heard, newest first).
   Pages open beside the pane. You can also go to any address (`g`), or to
   your home page (`H`, set in the settings).
 - **On a phone:** scrolling a page down in the web UI shrinks the top bars to
