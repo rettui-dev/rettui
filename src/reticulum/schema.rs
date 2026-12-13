@@ -571,6 +571,7 @@ pub const INTERFACE_TYPES: &[InterfaceType] = &[
             opt("device", "Device", Text, "", "Listen on this network device instead of an address"),
             opt("prefer_ipv6", "Prefer IPv6", Bool, "No", "Listen on the device's IPv6 address"),
             opt("kiss_framing", "KISS framing", Bool, "No", "Use KISS framing"),
+            opt("client_limit", "Client limit", Int, "", "Most clients a listener serves at once; empty means no limit"),
         ],
         starter: &[("listen_ip", "0.0.0.0"), ("listen_port", "4242")],
     },

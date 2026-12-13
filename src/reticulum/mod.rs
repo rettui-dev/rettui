@@ -992,6 +992,18 @@ mod tests {
     }
 
     #[test]
+    fn a_tcp_server_takes_a_client_limit() {
+        let base = format!(
+            "{DEFAULT}  [[Hub]]\n    type = TCPServerInterface\n    enabled = Yes\n    listen_ip = 0.0.0.0\n    listen_port = 4242\n"
+        );
+        let text = set_options(&base, &Section::Interface("Hub".into()), &[("client_limit", "50")]).unwrap();
+        let (config, check) = super::check(&text);
+        assert!(check.error.is_none(), "{:?}", check.error);
+        assert_eq!(config.unwrap().subsection("interfaces", "Hub").unwrap().get("client_limit"), Some("50"));
+        assert!(set_options(&text, &Section::Interface("Hub".into()), &[("client_limit", "many")]).is_err());
+    }
+
+    #[test]
     fn the_1_5_1_options_are_in_the_editors_and_rsreticulum_accepts_them() {
         let base =
             format!("{DEFAULT}  [[Hub]]\n    type = BackboneInterface\n    enabled = Yes\n    listen_on = 0.0.0.0\n    port = 4242\n");

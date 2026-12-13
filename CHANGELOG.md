@@ -2,6 +2,24 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## v2.2.0
+
+Changes since v2.1.2: rettui now runs rsReticulum 1.5.2 and rsLXMF 1.5.2, with a client limit for TCP server interfaces, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
+
+### Added
+- **Client limit for a TCP server:** a TCP server interface has *Client limit*, the most clients it serves at once. Empty means no limit, as in Python Reticulum. (A Backbone listener already had it.) See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
+
+### Fixed
+- **A busy Link no longer closes:** when a Link sends faster than its interface can carry, the newest packet is dropped and the Link stays up, as in Python Reticulum, so transfers recover instead of failing. A Link that started a conversation also goes stale on time when its keepalives drift, and ignores keepalive requests sent to it.
+- **The announce for a destination stamp leaves first:** an announce whose stamp was being made now goes out before later path responses, as in Python.
+- **Less disk and CPU use:** routing state and the packet list are saved only when they change, an idle RNode connection no longer wakes every 10 ms, and a split transfer keeps one copy of its data while it is joined. A lxmd propagation node (rsLXMF 1.5.2) keeps its peers in `peers.db` instead of rewriting every peer file every 24 seconds; the first start moves old peer files over, and going back to an older version starts without them.
+
+### Security
+- **Limits on what a peer can make us hold:** a transfer refuses parts beyond the size it advertised, a split transfer on a reusable link is dropped once its segments pass the advertised size, MessagePack from peers is read at most 63 levels deep (the old limit of 512 could overflow the stack of a debug build), and remembered transfer rejections and pending delivery proofs are capped.
+
+### Docs and development
+- `deps/rsReticulum` and `deps/rsLXMF` are the forks' merges of upstream 1.5.2 (branch `feat/rsreticulum-1.5.2`); `deps/rngit-rs` takes the same rsReticulum commit.
+
 ## v2.1.2
 
 Changes since v2.1.1: a page you saved before its node had a name now shows the node's name in the Saved list once it is known.
