@@ -4,7 +4,7 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.2.0
 
-Changes since v2.1.2: rettui now runs rsReticulum 1.5.2 and rsLXMF 1.5.2, with a client limit for TCP server interfaces, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
+Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they follow 1.5.2 and later fixes), with a client limit for TCP server interfaces, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
 
 ### Added
 - **Client limit for a TCP server:** a TCP server interface has *Client limit*, the most clients it serves at once. Empty means no limit, as in Python Reticulum. (A Backbone listener already had it.) See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
@@ -17,8 +17,10 @@ Changes since v2.1.2: rettui now runs rsReticulum 1.5.2 and rsLXMF 1.5.2, with a
 ### Security
 - **Limits on what a peer can make us hold:** a transfer refuses parts beyond the size it advertised, a split transfer on a reusable link is dropped once its segments pass the advertised size, MessagePack from peers is read at most 63 levels deep (the old limit of 512 could overflow the stack of a debug build), and remembered transfer rejections and pending delivery proofs are capped.
 
+- **SQLite and dependency advisories:** rettui moves to rusqlite 0.43 (with its bundled SQLite), which clears RUSTSEC-2026-0459, and takes rsReticulum 1.5.4's updates for RUSTSEC-2026-0592 and RUSTSEC-2026-0548. The database file format is unchanged.
+
 ### Docs and development
-- `deps/rsReticulum` and `deps/rsLXMF` are the forks' merges of upstream 1.5.2 (branch `feat/rsreticulum-1.5.2`); `deps/rngit-rs` takes the same rsReticulum commit.
+- **A smaller fork of rsReticulum:** `deps/rsReticulum` is now upstream 1.5.4 plus one patch of ours (a file reply's metadata from `LinkClient::query`); the earlier patches are upstream now. `deps/rsLXMF` is upstream 1.5.3 as it is (no patch needed), `deps/rngit-rs` takes the same rsReticulum commit, and `deps/lrgp-rs` moves to rusqlite 0.43. All are on the `feat/rsreticulum-1.5.4` branches of the forks.
 
 ## v2.1.2
 
