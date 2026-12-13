@@ -16,7 +16,6 @@ Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they f
 
 ### Security
 - **Limits on what a peer can make us hold:** a transfer refuses parts beyond the size it advertised, a split transfer on a reusable link is dropped once its segments pass the advertised size, MessagePack from peers is read at most 63 levels deep (the old limit of 512 could overflow the stack of a debug build), and remembered transfer rejections and pending delivery proofs are capped.
-
 - **SQLite and dependency advisories:** rettui moves to rusqlite 0.43 (with its bundled SQLite), which clears RUSTSEC-2026-0459, and takes rsReticulum 1.5.4's updates for RUSTSEC-2026-0592 and RUSTSEC-2026-0548. The database file format is unchanged.
 
 ### Docs and development
