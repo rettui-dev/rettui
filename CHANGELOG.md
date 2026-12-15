@@ -4,12 +4,13 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.2.0
 
-Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they follow 1.5.2 and later fixes), with a client limit for TCP server interfaces, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
+Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they follow 1.5.2 and later fixes), with a client limit for TCP server interfaces, no more announcing again when a program connects to a shared Reticulum instance, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
 
 ### Added
 - **Client limit for a TCP server:** a TCP server interface has *Client limit*, the most clients it serves at once. Empty means no limit, as in Python Reticulum. (A Backbone listener already had it.) See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
 
 ### Fixed
+- **No announce spam on a shared Reticulum instance:** when rettui ran against an rnsd that is a transport node, every program connecting to or leaving that rnsd made rettui announce its LXMF address again. Interfaces a server makes for each connection are now ignored when deciding whether to announce again. See [Announcing](https://github.com/rettui-dev/rettui/wiki/Network).
 - **A busy Link no longer closes:** when a Link sends faster than its interface can carry, the newest packet is dropped and the Link stays up, as in Python Reticulum, so transfers recover instead of failing. A Link that started a conversation also goes stale on time when its keepalives drift, and ignores keepalive requests sent to it.
 - **The announce for a destination stamp leaves first:** an announce whose stamp was being made now goes out before later path responses, as in Python.
 - **Less disk and CPU use:** routing state and the packet list are saved only when they change, an idle RNode connection no longer wakes every 10 ms, and a split transfer keeps one copy of its data while it is joined. A lxmd propagation node (rsLXMF 1.5.2) keeps its peers in `peers.db` instead of rewriting every peer file every 24 seconds; the first start moves old peer files over, and going back to an older version starts without them.
@@ -23,10 +24,9 @@ Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they f
 
 ## v2.1.2
 
-Changes since v2.1.1: a page you saved before its node had a name now shows the node's name in the Saved list once it is known, and programs connecting to a shared Reticulum instance no longer make rettui announce again.
+Changes since v2.1.1: a page you saved before its node had a name now shows the node's name in the Saved list once it is known.
 
 ### Fixed
-- **No announce spam on a shared Reticulum instance:** when rettui ran against an rnsd that is a transport node, every program connecting to or leaving that rnsd made rettui announce its LXMF address again. Interfaces a server makes for each connection are now ignored when deciding whether to announce again. See [Announcing](https://github.com/rettui-dev/rettui/wiki/Network).
 - **Saved pages show the node's name once it is known:** a page saved before its node had a name (reached by a link or an address) was listed as `<abcdef123456>` for good. The Saved list (terminal and web UI, and its search) now uses the node's current name: your own name for it, else the one it announces. See [NomadNet Browsing](https://github.com/rettui-dev/rettui/wiki/NomadNet-Browsing).
 
 ## v2.1.1
