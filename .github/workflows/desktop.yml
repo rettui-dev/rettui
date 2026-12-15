@@ -105,6 +105,10 @@ jobs:
           SOURCES
           sudo dpkg --add-architecture riscv64
           sudo apt-get update
+          # The runner's own packages are a little behind the archive, and
+          # a development package (glib's, say) needs its RISC-V and amd64
+          # parts at the same version, so bring the amd64 ones up first.
+          sudo apt-get upgrade -y
           sudo apt-get install -y gcc-riscv64-linux-gnu patchelf file libwebkit2gtk-4.1-dev:riscv64 libayatana-appindicator3-dev:riscv64 librsvg2-dev:riscv64 libxdo-dev:riscv64
           {
             echo "CC_riscv64gc_unknown_linux_gnu=riscv64-linux-gnu-gcc"
