@@ -20,6 +20,16 @@ const QUIET: Duration = Duration::from_secs(30 * 60);
 /// `QUIET`.
 const KEPT_OFFLINE: usize = 256;
 
+/// Whether an interface is one a server interface made for a connection
+/// (a client of a shared instance or a TCP server, an I2P peer). Those come
+/// and go with each program that connects, and an announce through the
+/// server already reaches them, so one coming online calls for nothing.
+/// Without this, every client of a shared rnsd starting or stopping made a
+/// transport node announce again.
+fn spawned(name: &str) -> bool {
+    name.contains("/client_") || name.contains("/peer_") || name.starts_with("Client on ") || name.starts_with("LocalInterface[")
+}
+
 #[derive(Debug, Default)]
 pub struct Reannounce {
     /// The interfaces online at the last look.
@@ -31,7 +41,7 @@ pub struct Reannounce {
 impl Reannounce {
     /// An announce went out on the interfaces `online` at `now`.
     pub fn announced(&mut self, online: impl IntoIterator<Item = String>, now: Instant) {
-        for name in online {
+        for name in online.into_iter().filter(|name| !spawned(name)) {
             self.announced.insert(name, now);
         }
         self.forget(now);
@@ -69,7 +79,8 @@ impl Reannounce {
     /// The interfaces `online` now: of those, the ones that came online
     /// since the last look and haven't had an announce lately, which call
     /// for one.
-    pub fn look(&mut self, online: HashSet<String>, now: Instant) -> Vec<String> {
+    pub fn look(&mut self, mut online: HashSet<String>, now: Instant) -> Vec<String> {
+        online.retain(|name| !spawned(name));
         let mut up: Vec<String> = online
             .difference(&self.online)
             .filter(|name| self.announced.get(*name).is_none_or(|at| now.saturating_duration_since(*at) >= QUIET))
@@ -88,6 +99,18 @@ mod tests {
 
     fn set(names: &[&str]) -> HashSet<String> {
         names.iter().map(|name| name.to_string()).collect()
+    }
+
+    #[test]
+    fn programs_connecting_to_a_server_interface_call_for_no_announce() {
+        let at = Instant::now();
+        let mut reannounce = Reannounce::default();
+        assert_eq!(reannounce.look(set(&["Shared Instance"]), at), ["Shared Instance"]);
+        let busy = set(&["Shared Instance", "Shared Instance/client_7", "Client on TCP Server", "Backbone/client_2", "I2P/peer_ab"]);
+        assert!(reannounce.look(busy, at).is_empty());
+        assert!(reannounce.look(set(&["Shared Instance"]), at).is_empty());
+        reannounce.announced(["Backbone/client_2".to_string()], at);
+        assert_eq!(reannounce.remembered(), 0);
     }
 
     #[test]
