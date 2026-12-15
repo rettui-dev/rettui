@@ -7,7 +7,7 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 Changes since v2.1.1: a page you saved before its node had a name now shows the node's name in the Saved list once it is known, and programs connecting to a shared Reticulum instance no longer make rettui announce again.
 
 ### Fixed
-- **No announce spam on a shared Reticulum instance:** when rettui ran against an rnsd that is a transport node, every program connecting to or leaving that rnsd made rettui announce its LXMF address again. Interfaces a server makes for each connection are now ignored when deciding whether to announce again. See [Announcing](https://github.com/rettui-dev/rettui/wiki/Announcing).
+- **No announce spam on a shared Reticulum instance:** when rettui ran against an rnsd that is a transport node, every program connecting to or leaving that rnsd made rettui announce its LXMF address again. Interfaces a server makes for each connection are now ignored when deciding whether to announce again. See [Announcing](https://github.com/rettui-dev/rettui/wiki/Network).
 - **Saved pages show the node's name once it is known:** a page saved before its node had a name (reached by a link or an address) was listed as `<abcdef123456>` for good. The Saved list (terminal and web UI, and its search) now uses the node's current name: your own name for it, else the one it announces. See [NomadNet Browsing](https://github.com/rettui-dev/rettui/wiki/NomadNet-Browsing).
 
 ## v2.1.1
