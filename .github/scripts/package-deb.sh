@@ -14,12 +14,16 @@ out="${3:?usage: package-deb.sh <tag> <archive> <out-dir>}"
 case "$archive" in
   *x86_64-unknown-linux-gnu*) arch=amd64 ;;
   *aarch64-unknown-linux-gnu*) arch=arm64 ;;
+  *riscv64gc-unknown-linux-gnu*) arch=riscv64 ;;
   *) echo "::error::$archive isn't a Linux release archive" >&2; exit 1 ;;
 esac
 # A prerelease sorts before its release (1.7.0~rc.1 < 1.7.0), as Debian
 # orders versions.
 version="${tag#v}"
 version="${version/-/\~}"
+# The RISC-V binaries are built on Ubuntu 24.04, the others on 22.04.
+libc="2.35"
+[ "$arch" = riscv64 ] && libc="2.39"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -46,7 +50,7 @@ Package: rettui
 Version: $version
 Architecture: $arch
 Maintainer: rettui <https://github.com/rettui-dev/rettui/issues>
-Depends: libc6 (>= 2.35), libgcc-s1
+Depends: libc6 (>= $libc), libgcc-s1
 Section: net
 Priority: optional
 Homepage: https://github.com/rettui-dev/rettui

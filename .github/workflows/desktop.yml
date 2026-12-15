@@ -58,6 +58,7 @@ jobs:
     # support. Ubuntu 22.04 has WebKitGTK 4.1, which Tauri 2 needs.
     runs-on: >-
       ${{ matrix.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-22.04-arm'
+      || matrix.target == 'riscv64gc-unknown-linux-gnu' && 'ubuntu-24.04'
       || contains(matrix.target, 'linux') && 'ubuntu-22.04'
       || contains(matrix.target, 'windows') && 'windows-latest'
       || 'macos-latest' }}
@@ -66,8 +67,8 @@ jobs:
       matrix:
         target: >-
           ${{ fromJSON(inputs.linux-only
-          && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]'
-          || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]') }}
+          && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "riscv64gc-unknown-linux-gnu"]'
+          || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "riscv64gc-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,10 +83,36 @@ jobs:
           key: desktop-${{ matrix.target }}
 
       - name: WebKitGTK
-        if: contains(matrix.target, 'linux')
+        if: contains(matrix.target, 'linux') && matrix.target != 'riscv64gc-unknown-linux-gnu'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf file
+
+      # RISC-V is cross-built on x86-64: the cross compiler, and the RISC-V
+      # libraries from Ubuntu's ports archive (amd64 packages are limited to
+      # the main archive, so the two don't mix).
+      - name: WebKitGTK (RISC-V)
+        if: matrix.target == 'riscv64gc-unknown-linux-gnu'
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb\nArchitectures: amd64/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo tee /etc/apt/sources.list.d/riscv64.sources > /dev/null <<'SOURCES'
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-security
+          Components: main universe
+          Architectures: riscv64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          SOURCES
+          sudo dpkg --add-architecture riscv64
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-linux-gnu patchelf file libwebkit2gtk-4.1-dev:riscv64 libayatana-appindicator3-dev:riscv64 librsvg2-dev:riscv64 libxdo-dev:riscv64
+          {
+            echo "CC_riscv64gc_unknown_linux_gnu=riscv64-linux-gnu-gcc"
+            echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_LINKER=riscv64-linux-gnu-gcc"
+            echo "PKG_CONFIG_ALLOW_CROSS=1"
+            echo "PKG_CONFIG_SYSROOT_DIR=/"
+            echo "PKG_CONFIG_PATH=/usr/lib/riscv64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
+          } >> "$GITHUB_ENV"
 
       - name: Tauri CLI
         run: cargo install tauri-cli --version '^2' --locked

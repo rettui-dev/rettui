@@ -4,9 +4,10 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.2.0
 
-Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they follow 1.5.2 and later fixes), with a client limit for TCP server interfaces, no more announcing again when a program connects to a shared Reticulum instance, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
+Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they follow 1.5.2 and later fixes), with builds for Linux on RISC-V 64-bit, a client limit for TCP server interfaces, no more announcing again when a program connects to a shared Reticulum instance, a fix for Links that dropped under load, and tighter limits on what a peer can make rettui hold in memory.
 
 ### Added
+- **Linux on RISC-V 64-bit:** each release has the `rettui` archive and a Debian package (`rettui_<version>_riscv64.deb`) for RISC-V 64-bit Linux, and the desktop app's archive and `.deb` too. They are built on Ubuntu 24.04, so they need glibc 2.39 or newer (Ubuntu 24.04, Debian 13). They have not been run on RISC-V hardware yet, and the desktop app's video and audio from `asset://` doesn't work there (Tauri has no GStreamer plugin for it). See [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
 - **Client limit for a TCP server:** a TCP server interface has *Client limit*, the most clients it serves at once. Empty means no limit, as in Python Reticulum. (A Backbone listener already had it.) See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
 
 ### Fixed

@@ -116,8 +116,8 @@ The workflows are in [.github/workflows](https://github.com/rettui-dev/rettui/tr
   3. pushes the Docker image to `ghcr.io`, using those Linux binaries
      (the Dockerfile's `prebuilt` stage);
   4. makes Debian packages of the Linux binaries
-     (`.github/scripts/package-deb.sh`): `rettui_1.7.0_amd64.deb` and
-     `rettui_1.7.0_arm64.deb`;
+     (`.github/scripts/package-deb.sh`): `rettui_1.7.0_amd64.deb`,
+     `rettui_1.7.0_arm64.deb` and `rettui_1.7.0_riscv64.deb`;
   5. for a release (not a prerelease), writes a Homebrew formula
      (`rettui.rb`, by `.github/scripts/homebrew-formula.sh`) and the
      AUR's `rettui-bin` and `rettui-desktop-bin` packages (`PKGBUILD` and

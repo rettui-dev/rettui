@@ -7,6 +7,7 @@ ready-built `rettui` for:
 | --- | --- |
 | Linux, x86-64 | `rettui-<version>-x86_64-unknown-linux-gnu.tar.gz` |
 | Linux, ARM64 | `rettui-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| Linux, RISC-V 64-bit | `rettui-<version>-riscv64gc-unknown-linux-gnu.tar.gz` |
 | Windows, x86-64 | `rettui-<version>-x86_64-pc-windows-msvc.zip` |
 | macOS, Apple silicon | `rettui-<version>-aarch64-apple-darwin.tar.gz` |
 | macOS, Intel | `rettui-<version>-x86_64-apple-darwin.tar.gz` |
@@ -15,7 +16,8 @@ Unpack it and put `rettui` somewhere on your `PATH`. `SHA256SUMS` has
 the checksums.
 
 - **Linux:** the binaries need glibc 2.35 or newer (Ubuntu 22.04,
-  Debian 12 or later).
+  Debian 12 or later). The RISC-V ones need glibc 2.39 (Ubuntu 24.04,
+  Debian 13).
 - **macOS:** the binaries aren't notarised. If macOS won't open one,
   run `xattr -d com.apple.quarantine rettui`.
 - **Docker:** see [Docker](Docker) for the image.
@@ -23,8 +25,9 @@ the checksums.
 ## Packages
 
 - **Debian, Ubuntu, Raspberry Pi OS:** each release has a Debian package
-  for x86-64 (`rettui_<version>_amd64.deb`) and ARM64
-  (`rettui_<version>_arm64.deb`): `sudo apt install ./rettui_<version>_amd64.deb`.
+  for x86-64 (`rettui_<version>_amd64.deb`), ARM64
+  (`rettui_<version>_arm64.deb`) and RISC-V 64-bit
+  (`rettui_<version>_riscv64.deb`): `sudo apt install ./rettui_<version>_amd64.deb`.
   It puts `rettui` in `/usr/bin`; a newer release's package installs over
   it the same way.
 - **Arch Linux:** the AUR's `rettui-bin` package (the ready-built

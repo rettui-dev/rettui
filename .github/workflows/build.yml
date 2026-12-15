@@ -31,9 +31,12 @@ jobs:
   build:
     name: ${{ matrix.target }}
     # Linux builds use the oldest runners for the widest glibc support
-    # (2.35). The vendored Reticulum library does not build for musl.
+    # (2.35). RISC-V has no runner of its own: it is cross-built on Ubuntu
+    # 24.04 (glibc 2.39, the oldest Ubuntu with RISC-V libraries that the
+    # desktop app needs). The vendored Reticulum library does not build for musl.
     runs-on: >-
       ${{ matrix.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-22.04-arm'
+      || matrix.target == 'riscv64gc-unknown-linux-gnu' && 'ubuntu-24.04'
       || contains(matrix.target, 'linux') && 'ubuntu-22.04'
       || contains(matrix.target, 'windows') && 'windows-latest'
       || 'macos-latest' }}
@@ -42,8 +45,8 @@ jobs:
       matrix:
         target: >-
           ${{ fromJSON(inputs.linux-only
-          && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]'
-          || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]') }}
+          && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "riscv64gc-unknown-linux-gnu"]'
+          || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "riscv64gc-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,6 +59,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
+
+      - name: RISC-V cross compiler
+        if: matrix.target == 'riscv64gc-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-linux-gnu
+          echo "CC_riscv64gc_unknown_linux_gnu=riscv64-linux-gnu-gcc" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_LINKER=riscv64-linux-gnu-gcc" >> "$GITHUB_ENV"
 
       - name: Build
         # Marks the binary as a release build for its target, which can
