@@ -16,6 +16,7 @@ Changes since v2.1.2: rettui now runs rsReticulum 1.5.4 and rsLXMF 1.5.3 (they f
 - **Less disk and CPU use:** routing state and the packet list are saved only when they change, an idle RNode connection no longer wakes every 10 ms, and a split transfer keeps one copy of its data while it is joined. A lxmd propagation node (rsLXMF 1.5.2) keeps its peers in `peers.db` instead of rewriting every peer file every 24 seconds; the first start moves old peer files over, and going back to an older version starts without them.
 
 ### Security
+- **ecdsa 0.17.1:** clears RUSTSEC-2026-0675 (P-521 prehash signing reused a nonce). rettui doesn't sign with P-521, so nothing it did was affected. Also moves off the yanked serde 1.0.229 to 1.0.230.
 - **Limits on what a peer can make us hold:** a transfer refuses parts beyond the size it advertised, a split transfer on a reusable link is dropped once its segments pass the advertised size, MessagePack from peers is read at most 63 levels deep (the old limit of 512 could overflow the stack of a debug build), and remembered transfer rejections and pending delivery proofs are capped.
 - **SQLite and dependency advisories:** rettui moves to rusqlite 0.43 (with its bundled SQLite), which clears RUSTSEC-2026-0459, and takes rsReticulum 1.5.4's updates for RUSTSEC-2026-0592 and RUSTSEC-2026-0548. The database file format is unchanged.
 
