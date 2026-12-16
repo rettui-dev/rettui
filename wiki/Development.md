@@ -49,6 +49,8 @@ The workflows are in [.github/workflows](https://github.com/rettui-dev/rettui/tr
     `rettui-v1.2.0-a4e545b-x86_64-unknown-linux-gnu.tar.gz`.
 - **Desktop** ([desktop.yml](https://github.com/rettui-dev/rettui/blob/main/.github/workflows/desktop.yml)) builds
   the desktop app (`desktop/`, `rettui-desktop`) for the same platforms as Build:
+  - Like Build, it turns on the `ble` feature (RNodes over Bluetooth).
+    Plain `cargo build` leaves it off.
   - Run it from *Actions > Desktop > Run workflow* (tick *Linux only* for
     just the Linux builds), or push to `feature/desktop`, and download
     from the run's *Artifacts*.

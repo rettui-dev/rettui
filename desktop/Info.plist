@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- macOS ends an app that uses Bluetooth without saying why. -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>rettui connects to RNode radios over Bluetooth.</string>
+</dict>
+</plist>

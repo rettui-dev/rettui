@@ -200,7 +200,7 @@ jobs:
             *windows*) bundles=nsis ;;
             *) bundles=app,dmg ;;
           esac
-          cargo tauri build --target "$TARGET" --bundles "$bundles" --config "{\"version\": \"$APP_VERSION\"}" --config "$SIGNING_CONFIG" -- --locked
+          cargo tauri build --target "$TARGET" --bundles "$bundles" --config "{\"version\": \"$APP_VERSION\"}" --config "$SIGNING_CONFIG" -- --locked --features ble
 
       - name: Package
         id: package

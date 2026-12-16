@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     test -f deps/rsReticulum/Cargo.toml \
         || { echo "deps/ is empty: run 'git submodule update --init' first" >&2; exit 1; } \
-    && cargo build --release --locked \
+    && cargo build --release --locked --features ble \
     && cp target/release/rettui /rettui
 
 FROM debian:bookworm-20261123-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime

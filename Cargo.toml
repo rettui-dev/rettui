@@ -13,6 +13,12 @@ license-file = "LICENSE"
 members = ["desktop"]
 exclude = ["deps", "vendor"]
 
+[features]
+# RNodes over Bluetooth on desktop (Android always has them). Release builds
+# turn this on. On Linux it builds D-Bus in (no libdbus on the machine
+# needed), but talking to a radio still wants BlueZ running.
+ble = ["rns-runtime/ble", "dep:dbus"]
+
 [dependencies]
 # Reticulum and LXMF, vendored as git submodules under deps/ (rsLXMF
 # expects rsReticulum as its sibling).
@@ -154,6 +160,11 @@ rns-interface = { path = "deps/rsReticulum/crates/rns-interface" }
 rns-runtime = { path = "deps/rsReticulum/crates/rns-runtime", features = ["ble"] }
 btleplug = "=0.13.4"
 jni22 = { package = "jni", version = "0.22" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Builds libdbus into the binary for the `ble` feature (bluer and btleplug
+# link it), so the binary doesn't need it installed.
+dbus = { version = "0.9", features = ["vendored"], optional = true }
 
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))'.dependencies]
 # Desktop notifications over D-Bus, on the connection that hears their

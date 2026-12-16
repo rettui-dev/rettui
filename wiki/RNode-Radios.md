@@ -81,7 +81,11 @@ Add the radio as an interface in the **Reticulum** tab (in either UI): add
 an interface (`a` in the terminal) of type **RNode (LoRa)** and set:
 
 - **Port:** the serial device, such as `/dev/ttyUSB0` or `/dev/ttyACM0` on
-  Linux, `/dev/cu.usbserial-…` on macOS or `COM3` on Windows. In the
+  Linux, `/dev/cu.usbserial-…` on macOS or `COM3` on Windows. For a radio
+  over Bluetooth, use `ble://` and its name (such as `ble://RNode A1B2`);
+  release builds and the Docker image can do this, but a build from source
+  needs `cargo build --release --features ble`. On Linux it also needs
+  BlueZ running. In the
   [Android app](Android#rnodes), its *RNodes* screen adds the interface
   with the right port, over USB or Bluetooth.
 - **Frequency, Bandwidth, Spreading factor, Coding rate:** radios only hear
