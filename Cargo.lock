@@ -6379,7 +6379,7 @@ dependencies = [
 
 [[package]]
 name = "rettui"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -6460,7 +6460,7 @@ dependencies = [
 
 [[package]]
 name = "rettui-desktop"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "directories",
  "futures-util",
