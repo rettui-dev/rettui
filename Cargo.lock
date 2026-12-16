@@ -6379,7 +6379,7 @@ dependencies = [
 
 [[package]]
 name = "rettui"
-version = "2.2.1"
+version = "2.2.1-dev.1"
 dependencies = [
  "aes-gcm",
  "anyhow",

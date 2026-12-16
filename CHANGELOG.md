@@ -2,6 +2,15 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## v2.2.1-dev.1
+
+A development build of `dev` at 286ee5a, to try what is coming in v2.2.1 before it is released. It may have bugs: back up your data directory first. What changed since v2.2.0: [the commits](https://github.com/rettui-dev/rettui/compare/v2.2.0...286ee5a).
+
+Changes since v2.2.0: release builds have RNodes over Bluetooth.
+
+### Added
+- **RNodes over Bluetooth in release builds:** the release archives, desktop apps and Docker image are now built with Bluetooth support, so an RNode interface can use a `ble://` port on Linux, macOS and Windows (Android already could). On Linux it needs BlueZ running. Building from source needs `--features ble`. See [RNode Radios](https://github.com/rettui-dev/rettui/wiki/RNode-Radios).
+
 ## v2.2.1
 
 Changes since v2.2.0: release builds have RNodes over Bluetooth.
