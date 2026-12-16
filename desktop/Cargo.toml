@@ -10,6 +10,10 @@ publish = false
 name = "rettui-desktop"
 path = "src/main.rs"
 
+[features]
+# RNodes over Bluetooth, as rettui's own `ble` (release builds turn it on).
+ble = ["rettui/ble"]
+
 [dependencies]
 # rettui itself, run in this process: the same web UI the browser shows.
 rettui = { path = ".." }

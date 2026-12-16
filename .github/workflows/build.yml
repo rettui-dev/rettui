@@ -70,10 +70,11 @@ jobs:
 
       - name: Build
         # Marks the binary as a release build for its target, which can
-        # update itself (see src/update/install.rs).
+        # update itself (see src/update/install.rs). The `ble` feature adds
+        # RNodes over Bluetooth.
         env:
           RETTUI_RELEASE_TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --release --locked --features ble --target ${{ matrix.target }}
 
       - name: Package
         id: package
