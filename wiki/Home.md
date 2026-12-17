@@ -21,7 +21,7 @@ it can edit your Reticulum configuration. It is built on:
 > matters, and check the code yourself before trusting it. The same applies to any fork
 > or copy of it.
 
-## Four ways to use it
+## Five ways to use it
 
 - **Terminal UI (TUI):** ten tabs (Messages, Games, Channels, Network, Browser,
   Node, Status, Reticulum, Hub, Repos, Tools) with keyboard and mouse control. Terminals
