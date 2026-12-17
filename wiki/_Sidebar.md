@@ -6,6 +6,7 @@
 - [Using the TUI](Using-the-TUI)
 - [Web UI](Web-UI)
 - [Docker](Docker)
+- [Deploying a Node](Deploying-a-Node)
 - [Android](Android)
 - [Desktop App](Desktop-App)
 
@@ -22,6 +23,7 @@
 
 **Settings and data**
 - [Settings and Reticulum Config](Settings-and-Reticulum-Config)
+- [Settings Reference](Settings-Reference)
 - [Data and Storage](Data-and-Storage)
 - [Sealed Backups](Sealed-Backups)
 

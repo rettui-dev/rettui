@@ -2,6 +2,14 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## Unreleased
+
+Changes since v2.2.1: a reference for every setting and a guide to running a public node.
+
+### Docs and development
+- **Settings reference:** every field of `settings.json`, with its type, default, range and whether the web UI can change it, and a short list of the ones to check on a server. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
+- **Deploying a node:** how rettui as a client differs from `rettui node`, setting up transport servers, and a Docker Compose file and systemd unit for a public node. See [Deploying a Node](https://github.com/rettui-dev/rettui/wiki/Deploying-a-Node).
+
 ## v2.2.1
 
 Changes since v2.2.0: release builds have RNodes over Bluetooth.
