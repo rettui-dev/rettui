@@ -385,10 +385,7 @@ behind a reverse proxy on a private or restricted address.
   Upstream B`, separated by commas, and leave your own listeners out. Left
   empty it lists every interface. It lists at most 32, and says
   `list_truncated` when it left some out.
-- A status website can read these. The rettui website keeps a list of
-  upstreams per node and matches them to `interfaces.list` by name, so the
-  network map shows each as up or down. The names in the website config must
-  match the interface section names exactly, spaces included.
+- A status website can read these: see "Host a status page" below.
 - A token (`STATS_TOKEN_FILE`) lets the website also read the peer list; it
   is optional.
 - Alert on an upstream being offline for longer than about ten minutes, not on
@@ -412,6 +409,176 @@ add interfaces; that is a file edit plus a restart.
 
 See [Hosting a Node](Hosting-a-Node#remote-management) and
 [Docker](Docker) for the variables.
+
+## Host a status page
+
+The [rettui website](https://github.com/rettui-dev/website) can run as a status
+page for your backbone: for each node, whether it is up, its uptime over 90
+days, its stats, a map of which node dials which, and each upstream as up or
+down. It can also alert you when a node goes down. It is a separate small
+server (Node.js 24.7 or later, or Docker), and it is not part of rettui. This
+section is the short path for this backbone. Its own wiki has the full
+reference: [Configuration](https://github.com/rettui-dev/website/wiki/Configuration),
+[Node Stats](https://github.com/rettui-dev/website/wiki/Node-Stats),
+[Connecting Nodes](https://github.com/rettui-dev/website/wiki/Connecting-Nodes) and
+[WireGuard for Nodes](https://github.com/rettui-dev/website/wiki/WireGuard-for-Nodes).
+
+Run it on a host of its own, or on one of your nodes' hosts, and not behind
+the same load balancer name as your entry point.
+
+### 1. Let the website reach each node's stats
+
+The stats page has no login, so it travels over WireGuard, not the internet.
+Make the website host a fourth WireGuard peer. In the example it is
+`10.77.0.10`: add it as a `[Peer]` with `AllowedIPs = 10.77.0.10/32` to each
+node's `wg0.conf`, and give it a `wg0.conf` with the three nodes as peers
+(`AllowedIPs = 10.77.0.1/32`, `10.77.0.2/32`, `10.77.0.3/32`). Allow
+`8741/tcp` on `wg0` only, as for `4243`.
+
+Then publish each node's stats on its WireGuard address instead of loopback.
+In the node's compose file replace the `127.0.0.1:8741:8741` line with
+`"10.77.0.2:8741:8741"` (that node's own address), with `STATS_LISTEN:
+"0.0.0.0:8741"` as before. Without Docker, give `--stats-listen
+10.77.0.2:8741`. From the website host, `curl
+http://10.77.0.2:8741/stats.json` should answer.
+
+Make a stats token for each node if you want exact peer counts (optional):
+`openssl rand -hex 32 > secrets/front.token`, `chmod 600`, and the same file
+as `STATS_TOKEN_FILE` on the node. See [Hosting a Node](Hosting-a-Node#the-peer-list-for-whoever-has-the-token).
+
+### 2. Turn on named interfaces on each node
+
+On every node set *Name interfaces on the stats page* (`stats_interfaces`) and,
+to keep your own listeners out, *Interfaces on the stats page*
+(`stats_interface_names`) to the upstream names, as in step 6. The website
+decides whether an upstream is up from this list, never by probing it.
+
+### 3. Write the website's config
+
+Save this as `config.yaml` next to the website's `compose.yaml`. The nodes
+are the ones in this guide, and the names in `upstreams` must be the
+interface section names in each node's Reticulum config (`[[Upstream A]]`),
+in any case.
+
+```yaml
+site_mode: status
+site:
+  name: Example backbone
+  url: https://status.example.org
+  description: Public entry points of the example backbone.
+
+nodes:
+  # The load balancer: monitored as the public address, with the nodes behind it grouped under it.
+  - address: rns.example.org:4242
+    name: Front door
+    proxy_for:
+      - front.rns.example.org:4242
+      - back.rns.example.org:4242
+      - side.rns.example.org:4242
+
+  - address: front.rns.example.org:4242
+    name: Front
+    stats_url: http://10.77.0.1:8741/stats.json
+    # stats_token_file: secrets/front.token
+    upstreams:
+      - name: Upstream A
+      - name: Upstream C
+    links:
+      - to: Back
+      - to: Side
+  - address: back.rns.example.org:4242
+    name: Back
+    stats_url: http://10.77.0.2:8741/stats.json
+    upstreams:
+      - name: Upstream A
+      - name: Upstream B
+    links:
+      - to: Side
+  - address: side.rns.example.org:4242
+    name: Side
+    stats_url: http://10.77.0.3:8741/stats.json
+    upstreams:
+      - name: Upstream B
+      - name: Upstream C
+```
+
+- A node is checked by opening a TCP connection to its `address` every 30
+  seconds, so each node needs a public name that reaches its own `:4242`
+  (the per-node names from step 4).
+- `stats_url` may be plain `http` only to a private or loopback address, such
+  as these WireGuard ones. Over anything else use `https`.
+- An upstream is drawn as a grey box with a line to its node, and is marked up
+  or down from the node's own stats. A box is down only when every node that has it reports it
+  offline, so two-node placement shows a one-node outage as up. An upstream is
+  public: give `address:` only if you want it shown.
+- `links` are declared here. Add `manage_url` and `manage_secret_file` to a
+  node, and `detect_links: true` at the top, to have the website read them from
+  the node's Reticulum config instead, which also needs the remote
+  management of step 7 and at least one user; see
+  [Connecting Nodes](https://github.com/rettui-dev/website/wiki/Connecting-Nodes).
+- Users, logins and alerts are optional. Without users nothing is locked and
+  everything above is public. Look at what the page shows before you publish it;
+  [Public Data and Stats API](https://github.com/rettui-dev/website/wiki/Public-Data-and-Stats-API)
+  lists it.
+
+### 4. Run it
+
+```yaml
+services:
+  website:
+    image: rettui-website
+    build: https://github.com/rettui-dev/website.git
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DATA_DIR: /data
+      CONFIG_FILE: /config/config.yaml
+    volumes:
+      - status-data:/data
+      - ./config.yaml:/config/config.yaml:ro
+      - ./secrets:/config/secrets:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  status-data:
+```
+
+This is the website's own `compose.yaml` with the config mounted. `docker
+compose up -d --build`, then `curl http://127.0.0.1:8080/healthz` answers `ok`
+and `/api/status` lists the nodes. History is kept in the `status-data` volume;
+keep that on a local volume, not NFS.
+
+Put the website behind a reverse proxy that does TLS, on `status.example.org`
+(Caddy or nginx; nothing in rettui's setup depends on which). The login cookie
+is `Secure`, so the site must be served over https once it has users. The host
+must also reach the WireGuard network: install WireGuard on it, as on the
+nodes, and start it before the container.
+
+### 5. Check it
+
+1. The Front door and each node show **up**, with a connect time. If one is
+   down, the website cannot open its `:4242`.
+2. Each node's card shows stats (version, interfaces online, announce queue). If it doesn't,
+   `curl` the `stats_url` from the website host, and check the WireGuard handshake
+   and the `8741/tcp` rule.
+3. The network map shows the three nodes, the arrows for `links`, and each
+   upstream box as **Up** or **Down**. A box that stays "External" has no
+   match: the name differs from the interface section name, or
+   `stats_interfaces` is off on that node.
+4. Stop one upstream (a firewall rule is enough) and wait a few checks: its box
+   goes down on that node's line, and stays up on the other.
+5. If you set up alerts, stop a node's Reticulum and wait for the message. A
+   node counts as down after two failed checks in a row.
+
+The status page alerts on a node being down, and not on an upstream being down;
+for that, watch `interfaces.list` yourself, as in "Watch it".
 
 ## Safe changes
 
