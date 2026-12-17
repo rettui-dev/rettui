@@ -7,6 +7,7 @@
 - [Web UI](Web-UI)
 - [Docker](Docker)
 - [Deploying a Node](Deploying-a-Node)
+- [Running a Public Backbone](Running-a-Public-Backbone)
 - [Android](Android)
 - [Desktop App](Desktop-App)
 

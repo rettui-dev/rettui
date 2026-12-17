@@ -240,6 +240,11 @@ cleanly. For the stats page, add `--stats-listen 127.0.0.1:8741` to
 `ExecStart`: it has no variable outside Docker, and it is not saved, so give it
 on every start.
 
+## More than one node
+
+For one public address backed by several nodes, a private IFAC mesh over WireGuard, and
+careful links out to other networks, see [Running a Public Backbone](Running-a-Public-Backbone).
+
 ## Checking that it works
 
 - **The log:** `journalctl -u rettui-node -e`, or `docker compose logs

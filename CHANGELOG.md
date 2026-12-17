@@ -4,11 +4,12 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## Unreleased
 
-Changes since v2.2.1: a reference for every setting and a guide to running a public node.
+Changes since v2.2.1: a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.
 
 ### Docs and development
 - **Settings reference:** every field of `settings.json`, with its type, default, range and whether the web UI can change it, and a short list of the ones to check on a server. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
 - **Deploying a node:** how rettui as a client differs from `rettui node`, setting up transport servers, and a Docker Compose file and systemd unit for a public node. See [Deploying a Node](https://github.com/rettui-dev/rettui/wiki/Deploying-a-Node).
+- **Running a public backbone:** an advanced guide to several nodes behind one address, a private IFAC mesh over WireGuard, and links out to public networks. See [Running a Public Backbone](https://github.com/rettui-dev/rettui/wiki/Running-a-Public-Backbone).
 
 ## v2.2.1
 
