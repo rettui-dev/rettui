@@ -464,15 +464,13 @@ fn dial_of(config: &Config, name: &str) -> Option<Dial> {
     Some(Dial { address: SocketAddr::new(reachable(host)?, port), kiss, ifac, stamp_cost, hold, backbone })
 }
 
-/// The cost of the stamp a path request needs on an interface: `None`
-/// unless the config enforces stamps.
+/// The cost of the stamp a path request needs on an interface. Reticulum
+/// 1.6.2 enforces stamps always (a config can only switch that on), so it is
+/// the interface's own cost, else `[stamps]`' `pr_cost`, else the default.
 fn stamp_cost(stamps: Option<&ConfigSection>, interface_cost: Option<f64>) -> Option<f64> {
     use rns_transport::stamps::StampPolicy;
-    let stamps = stamps?;
-    if stamps.get_bool("enforce_stamps") != Some(true) {
-        return None;
-    }
-    let global = stamps.get_float("pr_cost").map(StampPolicy::clamp_cost).unwrap_or(StampPolicy::default().pr_cost);
+    let global =
+        stamps.and_then(|stamps| stamps.get_float("pr_cost")).map(StampPolicy::clamp_cost).unwrap_or(StampPolicy::default().pr_cost);
     Some(interface_cost.unwrap_or(global))
 }
 
@@ -958,7 +956,8 @@ mod tests {
     fn enforced_stamps_are_made_or_the_interface_only_checked_online() {
         let base =
             "[interfaces]\n  [[In]]\n    type = TCPServerInterface\n    enabled = yes\n    listen_ip = 127.0.0.1\n    listen_port = 4242\n";
-        assert_eq!(dial(base, "In").unwrap().stamp_cost, None);
+        // Stamps are enforced unless told otherwise, as in Reticulum 1.6.2.
+        assert_eq!(dial(base, "In").unwrap().stamp_cost, Some(rns_transport::stamps::StampPolicy::default().pr_cost));
         let enforced = format!("[stamps]\n  enforce_stamps = yes\n{base}");
         assert_eq!(dial(&enforced, "In").unwrap().stamp_cost, Some(rns_transport::stamps::StampPolicy::default().pr_cost));
         let cheap = format!("[stamps]\n  enforce_stamps = yes\n  pr_cost = 4\n{base}");

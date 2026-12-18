@@ -52,7 +52,7 @@ job (install, service, firewall), see [Deploying a Node](Deploying-a-Node).
 | [`pn_enabled`](#hosting) | The first run turns it on. Set it to `false` with rettui stopped to stop the propagation node; `--no-propagation` doesn't do that. |
 | [`pn_storage_mb`](#hosting) | Disk the propagation node may fill with other people's messages. Size it for the disk (500 by default). |
 | [`pn_transfer_kb`](#hosting) | Largest message anyone may send through it (256 by default). |
-| [`pn_stamp_cost`](#hosting) | Proof of work each sender must do (16 by default). Higher costs senders more, and keeps junk out. |
+| [`pn_stamp_cost`](#hosting) | Proof of work each sender must do (23 by default, from LXMF 1.3.2's 22.5). Higher costs senders more, and keeps junk out. |
 | [`pn_autopeer`](#hosting), [`pn_autopeer_depth`](#hosting), [`pn_max_peers`](#hosting), [`pn_static_peers`](#hosting) | Which other propagation nodes it passes messages to. Auto-peering is off by default, because it takes on other nodes' load and storage. |
 | [`pn_name`](#hosting) | The name the propagation node announces. Without it, the display name is announced, which is public. |
 | [`display_name`](#profile) | Public: announced with the node's LXMF address. |
@@ -173,7 +173,7 @@ home folder, and the folder's parent must exist.
 |-----|------|---------|--------------|--------|
 | `pn_enabled` | true/false | `false` | Keep messages for people who are offline until they collect them, and pass them on to other propagation nodes. See [Propagation node](Hosting-a-Node#propagation-node). | Yes |
 | `pn_name` | text | unset | The name it announces. Unset uses the display name. At most 128 characters. | Yes |
-| `pn_stamp_cost` | number | `16` | Proof of work asked of each message sent through it. 13 (LXMF's least) to 254. | Yes |
+| `pn_stamp_cost` | number | `23` | Proof of work asked of each message sent through it. 13 (LXMF's least) to 254. | Yes |
 | `pn_storage_mb` | number | `500` | Most disk, in megabytes, its messages may use (`propagation/` in the data directory); the oldest go first. 1 or more. | Yes |
 | `pn_transfer_kb` | number | `256` | Largest message a client may send through it, in kilobytes. 1 to 10240. | Yes |
 | `pn_autopeer` | true/false | `false` | Pass its messages on to propagation nodes heard announcing within `pn_autopeer_depth` hops, as `lxmd` does. Off, it peers only with `pn_static_peers`. | Yes |

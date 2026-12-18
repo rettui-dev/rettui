@@ -175,7 +175,7 @@ peer protocol).
   listed in the Network tab, where you can pick it as your own propagation
   node.
 - **What it takes:** each message sent through it brings a propagation stamp
-  of at least `pn_stamp_cost` (16 by default, LXMF's own; at least 13) less
+  of at least `pn_stamp_cost` (23 by default, from LXMF 1.3.2's 22.5; at least 13) less
   LXMF's flexibility of 3, and is at most `pn_transfer_kb` (256 KB by
   default). Clients send one message at a time; only peers send several.
   Messages without a valid stamp, too big, or over the storage limit are

@@ -222,7 +222,8 @@ pub struct Settings {
     pub pn_enabled: bool,
     /// Name the propagation node announces; the display name when unset.
     pub pn_name: Option<String>,
-    /// Propagation stamp cost asked of senders (LXMF's least is 13).
+    /// Propagation stamp cost asked of senders: whole bits, so LXMF's 22.5 is
+    /// kept as 23. LXMF's least is 13.
     pub pn_stamp_cost: u64,
     /// Megabytes of messages the propagation node keeps.
     pub pn_storage_mb: u64,
@@ -372,7 +373,7 @@ impl Default for Settings {
             pn_enabled: false,
             pn_name: None,
             // lxmd's defaults.
-            pn_stamp_cost: lxmf_core::constants::PROPAGATION_COST as u64,
+            pn_stamp_cost: lxmf_core::constants::PROPAGATION_COST.ceil() as u64,
             pn_storage_mb: 500,
             pn_transfer_kb: lxmf_core::constants::PROPAGATION_LIMIT as u64,
             // Off until you choose it: a node that peers by itself takes on other nodes' load and storage.
@@ -1458,7 +1459,7 @@ pub const FIELDS: &[Field] = &[
     Field {
         key: "pn_stamp_cost",
         label: "Propagation stamp cost",
-        help: "Proof of work asked of each message sent through your propagation node (at least 13; 16 is usual)",
+        help: "Proof of work asked of each message sent through your propagation node (at least 13; LXMF 1.3.2 asks 22.5, so the default is 23, as a whole number)",
         kind: FieldKind::Number,
         effect: Effect::Now,
     },
@@ -2845,6 +2846,8 @@ mod tests {
         // A propagation node asks at least LXMF's least stamp cost, and
         // keeps something.
         assert!(s.set_field("pn_stamp_cost", "12").is_err());
+        // The default never asks less than LXMF 1.3.2's propagation cost.
+        assert!(Settings::default().pn_stamp_cost as f64 >= lxmf_core::constants::PROPAGATION_COST);
         s.set_field("pn_stamp_cost", "20").unwrap();
         assert!(s.set_field("pn_storage_mb", "0").is_err());
         assert!(s.set_field("pn_transfer_kb", "20000").is_err());

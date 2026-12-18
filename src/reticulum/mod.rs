@@ -803,21 +803,24 @@ pub fn enable_discovery(text: &str, connect: u32) -> String {
     doc.text()
 }
 
-/// `text` for a Reticulum that a test starts in this process, with the
-/// destination stamp made cheap. rsReticulum stamps every announce (and path
-/// response) with 25 bits of work unless told otherwise: tens of seconds of
-/// one CPU in a debug build, on one stamp worker and one policy for the
-/// whole process, so a test that starts Reticulum without this races it.
-/// Every such test must use it, as the last Reticulum started sets the
-/// policy. A `[stamps]` section already there gets the key, not a second one.
+/// `text` for a Reticulum that a test starts in this process, with every
+/// stamp made and asked for at no cost. rsReticulum 1.6 stamps announces and
+/// path requests with 23.5 and 15.8 bits of work and link requests with 12.5,
+/// and drops what arrives short of that: tens of seconds of one CPU in a debug
+/// build, on one stamp worker and one policy for the whole process, so a test
+/// that starts Reticulum without this races it. Every such test must use it,
+/// as the last Reticulum started sets the policy. A `[stamps]` section already
+/// there gets the keys it lacks, not a second one.
 #[cfg(test)]
 pub(crate) fn with_cheap_stamps(text: &str) -> String {
-    const KEY: &str = "  destination_value = 0\n";
-    let is_key = |line: &str| line.split('=').next().is_some_and(|name| name.trim().eq_ignore_ascii_case("destination_value"));
-    if text.lines().any(is_key) {
+    const KEYS: [&str; 5] = ["destination_value", "destination_cost", "pr_value", "pr_cost", "lr_cost"];
+    let is_key = |line: &str, key: &str| line.split('=').next().is_some_and(|name| name.trim().eq_ignore_ascii_case(key));
+    let lacking: String =
+        KEYS.iter().filter(|key| !text.lines().any(|line| is_key(line, key))).map(|key| format!("  {key} = 0\n")).collect();
+    if lacking.is_empty() {
         return text.to_string();
     }
-    let mut out = String::with_capacity(text.len() + 40);
+    let mut out = String::with_capacity(text.len() + lacking.len() + 12);
     let mut found = false;
     for line in text.split_inclusive('\n') {
         out.push_str(line);
@@ -826,7 +829,7 @@ pub(crate) fn with_cheap_stamps(text: &str) -> String {
             if !line.ends_with('\n') {
                 out.push('\n');
             }
-            out.push_str(KEY);
+            out.push_str(&lacking);
         }
     }
     if !found {
@@ -834,7 +837,7 @@ pub(crate) fn with_cheap_stamps(text: &str) -> String {
             out.push('\n');
         }
         out.push_str("\n[stamps]\n");
-        out.push_str(KEY);
+        out.push_str(&lacking);
     }
     out
 }
@@ -844,22 +847,31 @@ mod tests {
     #[test]
     fn cheap_stamps_are_added_once_to_a_config_for_a_test() {
         let stamp = |text: &str| super::with_cheap_stamps(text);
-        let added = stamp("[reticulum]\n  share_instance = No\n[interfaces]\n  [[A]]\n    type = AutoInterface\n");
-        assert!(added.ends_with("\n[stamps]\n  destination_value = 0\n"), "{added}");
+        const ALL: &str = "  destination_value = 0\n  destination_cost = 0\n  pr_value = 0\n  pr_cost = 0\n  lr_cost = 0\n";
         let parsed = |text: &str| rns_runtime::config::Config::parse(text).unwrap();
-        assert_eq!(parsed(&added).section("stamps").unwrap().get("destination_value"), Some("0"));
-        // A section that is there gets the key; its own keys stay.
+        let added = stamp("[reticulum]\n  share_instance = No\n[interfaces]\n  [[A]]\n    type = AutoInterface\n");
+        assert!(added.ends_with(&format!("\n[stamps]\n{ALL}")), "{added}");
+        let section = parsed(&added);
+        let section = section.section("stamps").unwrap();
+        for key in ["destination_value", "destination_cost", "pr_value", "pr_cost", "lr_cost"] {
+            assert_eq!(section.get(key), Some("0"), "{key}");
+        }
+        // A section that is there gets the keys; its own keys stay.
         let merged = stamp("[reticulum]\n[stamps]\n  enforce_stamps = yes\n[interfaces]\n");
         assert_eq!(merged.matches("tamps]").count(), 1, "{merged}");
         let section = parsed(&merged);
         let section = section.section("stamps").unwrap();
         assert_eq!((section.get("destination_value"), section.get("enforce_stamps")), (Some("0"), Some("yes")));
-        // One already set is left as it is, and a text with no end of line gets one.
-        let set = "[stamps]\n  destination_value = 3\n";
+        // Keys already set are left as they are, and a text with no end of line gets one.
+        let set = "[stamps]\n  destination_value = 3\n  destination_cost = 3\n  pr_value = 3\n  pr_cost = 3\n  lr_cost = 3\n";
         assert_eq!(stamp(set), set);
-        assert_eq!(stamp("[stamps]"), "[stamps]\n  destination_value = 0\n");
-        assert_eq!(stamp("[reticulum]"), "[reticulum]\n\n[stamps]\n  destination_value = 0\n");
-        assert_eq!(stamp(""), "\n[stamps]\n  destination_value = 0\n");
+        assert_eq!(
+            stamp("[stamps]\n  pr_cost = 3\n"),
+            "[stamps]\n  destination_value = 0\n  destination_cost = 0\n  pr_value = 0\n  lr_cost = 0\n  pr_cost = 3\n"
+        );
+        assert_eq!(stamp("[stamps]"), format!("[stamps]\n{ALL}"));
+        assert_eq!(stamp("[reticulum]"), format!("[reticulum]\n\n[stamps]\n{ALL}"));
+        assert_eq!(stamp(""), format!("\n[stamps]\n{ALL}"));
     }
 
     #[test]
