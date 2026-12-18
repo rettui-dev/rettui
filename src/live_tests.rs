@@ -245,6 +245,8 @@ async fn amys_node_propagation_node_and_hub() {
         s.node_executable_pages = true;
         s.node_script_timeout_secs = 1;
         s.pn_enabled = true;
+        // LXMF 1.3.2's cost (22.5) is minutes of work in a debug build; ask the least.
+        s.pn_stamp_cost = lxmf_core::constants::PROPAGATION_COST_MIN as u64;
         s.hub_enabled = true;
         s.hub_name = Some("Amy's hub".into());
     })
@@ -689,6 +691,8 @@ async fn the_command_line_against_a_running_rettui() {
         s.node_enabled = true;
         s.node_name = Some("Amy's node".into());
         s.pn_enabled = true;
+        // LXMF 1.3.2's cost (22.5) is minutes of work in a debug build; ask the least.
+        s.pn_stamp_cost = lxmf_core::constants::PROPAGATION_COST_MIN as u64;
     });
     let started = Instant::now();
     while !(amy.app.node.status == NodeStatus::Running && amy.app.pn.status == NodeStatus::Running) {
