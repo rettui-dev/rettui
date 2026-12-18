@@ -15,8 +15,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
+use super::request::pack_file_name_metadata;
 use rns_identity::destination::DefaultAppData;
-use rns_runtime::link_manager::{LinkManager, LinkManagerCommand, pack_file_name_metadata};
+use rns_runtime::link_manager::{LinkManager, LinkManagerCommand};
 use rns_runtime::prelude::*;
 use rns_transport::messages::TransportMessage;
 use serde::{Deserialize, Serialize};

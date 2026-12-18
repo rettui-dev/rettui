@@ -1583,7 +1583,7 @@ async fn run(
                                     match gitpages::answer(&node, &site, &path, &fields, peer).0 {
                                         gitpages::Reply::Page(page) => FetchedContent { data: page.into_bytes(), metadata: None, file: None },
                                         gitpages::Reply::File { name, data } => {
-                                            FetchedContent::bytes(data, Some(rns_runtime::link_manager::pack_file_name_metadata(&name)))
+                                            FetchedContent::bytes(data, Some(crate::nomad::request::pack_file_name_metadata(&name)))
                                         }
                                     }
                                 })

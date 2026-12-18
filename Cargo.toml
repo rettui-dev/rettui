@@ -1,6 +1,6 @@
 [package]
 name = "rettui"
-version = "2.2.1"
+version = "2.3.0"
 edition = "2024"
 description = "Terminal Reticulum client: LXMF messaging and NomadNet browsing"
 # The Reticulum License, as rsReticulum and rsLXMF are.
@@ -247,6 +247,6 @@ opt-level = 3
 
 # rngit-rs takes rsReticulum from git at the commit deps/rsReticulum is on;
 # this makes it use that checkout, so both share one runtime and identity type.
-[patch."https://github.com/rettui-dev/rsReticulum"]
+[patch."https://github.com/ratspeak/rsReticulum"]
 rns-runtime = { path = "deps/rsReticulum/crates/rns-runtime" }
 rns-identity = { path = "deps/rsReticulum/crates/rns-identity" }
