@@ -2,9 +2,15 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
-## Unreleased
+## v2.3.0
 
-Changes since v2.2.1: a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.
+Changes since v2.2.1: rettui now runs upstream rsReticulum 1.6.0 and rsLXMF 1.6.0 with no patches of our own, plus a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.
+
+### Added
+- **Upstream rsReticulum and rsLXMF 1.6.0:** rettui no longer uses its own forks of rsReticulum and rsLXMF. It builds on ratspeak's 1.6.0 releases as they are, and the git client (rngit) follows them too. See [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
+- **Stamps as in Reticulum 1.6.2:** announces, path requests and link requests that arrive without a valid stamp are dropped, and every link request is stamped, by default. The Reticulum config editor shows these as on, and notes that setting them to No does not turn them off. See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
+- **Mixed Reticulum versions:** Reticulum 1.6.2 and rsReticulum 1.6.0 now check stamps and stamp every link request, and a node that has no stamp support yet (MicroReticulum, for one) may not be heard or reached. A report on the Reticulum forum says paths over an RNode stop resolving after the upgrade to 1.6.2; setting `enforce_stamps = no` did not help there, so the cause is not confirmed. Move the nodes you run to 1.6.2 or rsReticulum 1.6.0 together, and see [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
+- **Propagation stamp cost 23:** a propagation node now asks 23 by default, as LXMF 1.3.2 asks 22.5 (the setting takes whole numbers). A cost you already saved stays as it is. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
 
 ### Docs and development
 - **Settings reference:** every field of `settings.json`, with its type, default, range and whether the web UI can change it, and a short list of the ones to check on a server. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
