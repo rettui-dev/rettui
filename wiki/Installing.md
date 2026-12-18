@@ -54,10 +54,12 @@ revisions that build together:
 
 | Submodule | Revision | Why |
 | --- | --- | --- |
-| rsReticulum | `c568774` | The [1.5.1 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.5.1) (it follows Reticulum 1.6.1) with two small additions for rettui (a file reply's metadata, and a helper that packs a file name) and SQLite 3.54 (rusqlite 0.42, which fixes RUSTSEC-2026-0459). It's the `rettui-1.5` branch of [rettui-dev/rsReticulum](https://github.com/rettui-dev/rsReticulum/tree/rettui-1.5). |
-| rsLXMF | `79e9ad0` | The 1.5.1 release (it needs rsReticulum 1.5.1) with rusqlite 0.42 for the same reason: the `rettui-1.5` branch of [rettui-dev/rsLXMF](https://github.com/rettui-dev/rsLXMF/tree/rettui-1.5) |
+| rsReticulum | `0b7c207` | The [1.6.0 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.6.0) of ratspeak's rsReticulum, as it is, with no changes of ours. |
+| rsLXMF | `fb4b47b` | The [1.6.0 release](https://github.com/ratspeak/rsLXMF/releases/tag/v1.6.0) of ratspeak's rsLXMF, as it is. |
 
-Once ratspeak's rsReticulum and rsLXMF use rusqlite 0.42, point `deps/rsReticulum` and `deps/rsLXMF` back at ratspeak in `.gitmodules` and pin their `main`.
+### Mixed Reticulum versions
+
+rsReticulum 1.6.0 follows Reticulum 1.6.2, which checks stamps (proof of work) on announces, path requests and link requests, and stamps every link request. A node without stamp support (MicroReticulum has none yet) may not be heard or reached by a node that checks them. Reports on the Reticulum forum say paths over an RNode stop resolving after the upgrade to 1.6.2. Turning `enforce_stamps` off did not fix it there, so the cause is not confirmed. Update the nodes you run together, and see the stamp options in [Settings and Reticulum Config](Settings-and-Reticulum-Config).
 
 ## Updating
 

@@ -222,7 +222,7 @@ async fn serve_pages(
                     super::gitpages::Reply::Page(page) => RequestOutcome::ReplyBytes(page.into_bytes()),
                     super::gitpages::Reply::File { name, data } => RequestOutcome::ReplyFile {
                         source: Box::new(std::io::Cursor::new(data)),
-                        metadata: Some(rns_runtime::link_manager::pack_file_name_metadata(&name)),
+                        metadata: Some(crate::nomad::request::pack_file_name_metadata(&name)),
                     },
                 }
             })

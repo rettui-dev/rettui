@@ -136,6 +136,15 @@ pub fn decode_media(data: &[u8]) -> Option<String> {
     named("path")?.as_str().map(str::to_owned)
 }
 
+/// Packs a file reply's name the way rncp and NomadNet do: a msgpack map
+/// `{"name": <utf-8 path as binary>}`.
+pub fn pack_file_name_metadata(file_name: &str) -> Vec<u8> {
+    let entries = vec![(Value::from("name"), Value::Binary(file_name.as_bytes().to_vec()))];
+    let mut buf = Vec::new();
+    let _ = rmpv::encode::write_value(&mut buf, &Value::Map(entries));
+    buf
+}
+
 /// The name in the metadata a file or picture came with.
 pub fn reply_file_name(metadata: Option<&[u8]>) -> Option<String> {
     let mut data = metadata.filter(|data| !data.is_empty() && data.len() <= MAX_DATA_BYTES)?;
@@ -244,8 +253,7 @@ mod tests {
         assert_eq!(reply_file_name(Some(b"")), None);
         assert_eq!(reply_file_name(Some(b"\xc1")), None);
         assert_eq!(reply_file_name(None), None);
-        // As rsReticulum packs it for a file reply.
-        let packed = rns_runtime::link_manager::pack_file_name_metadata("a/b.bin");
+        let packed = pack_file_name_metadata("a/b.bin");
         assert_eq!(reply_file_name(Some(&packed)).as_deref(), Some("a/b.bin"));
     }
 }
