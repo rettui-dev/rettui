@@ -1006,6 +1006,8 @@ a.chat-link:hover { filter: brightness(1.25); }
 .hosted-hub > span { min-width: 0; overflow-wrap: anywhere; }
 .hosted-hub .row { flex-wrap: wrap; }
 .card-actions { padding: 0 12px 12px; flex-wrap: wrap; }
+/* The note takes the whole line when the buttons don't fit beside it, instead of shrinking to a sliver. */
+.card-actions .copy-note { flex: 1 1 16em; min-width: 0; }
 
 @media (max-width: 1100px) {
   .editor-split { flex-direction: column; }

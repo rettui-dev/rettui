@@ -9456,7 +9456,7 @@ app.views.repos = {
     if (this.typing()) return;
     const rows = this.opened?.release ? this.releasePage() : this.opened?.doc ? this.docPage()
       : this.opened?.copy ? this.copyPage() : this[`${this.repoPane}Page`]();
-    this.body.replaceChildren(...[rows].flat());
+    this.body.replaceChildren(...[rows].flat().filter(Boolean));
   },
 
   typing() {
@@ -9479,7 +9479,7 @@ app.views.repos = {
     const copy = el('button', { class: m ? '' : 'primary', text: this.copying ? 'Copying…' : m ? 'Update the copy' : 'Copy to this computer',
       disabled: !!this.copying, onclick: () => this.mirror() });
     return el('div', { class: 'row card-actions' },
-      el('span', { class: 'grow ' + (m ? '' : 'dim'),
+      el('span', { class: 'copy-note ' + (m ? '' : 'dim'),
         text: m ? `Copy on this computer: ${m.branches} branches and ${m.tags} tags, ${humanBytes(m.bytes)}, updated ${ago(m.updated)} ago`
           : 'No copy on this computer.' }),
       copy,
