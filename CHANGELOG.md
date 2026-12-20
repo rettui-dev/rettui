@@ -12,6 +12,9 @@ Changes since v2.2.1: rettui now runs upstream rsReticulum 1.6.0 and rsLXMF 1.6.
 - **Mixed Reticulum versions:** Reticulum 1.6.2 and rsReticulum 1.6.0 now check stamps and stamp every link request, and a node that has no stamp support yet (MicroReticulum, for one) may not be heard or reached. A report on the Reticulum forum says paths over an RNode stop resolving after the upgrade to 1.6.2; setting `enforce_stamps = no` did not help there, so the cause is not confirmed. Move the nodes you run to 1.6.2 or rsReticulum 1.6.0 together, and see [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
 - **Propagation stamp cost 23:** a propagation node now asks 23 by default, as LXMF 1.3.2 asks 22.5 (the setting takes whole numbers). A cost you already saved stays as it is. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
 
+### Fixed
+- **Repos on a phone:** the line about the copy on this computer no longer squeezes into a narrow column behind its buttons, and a stray "null" no longer shows above the list of branches. See [Repos](https://github.com/rettui-dev/rettui/wiki/Repos).
+
 ### Docs and development
 - **Settings reference:** every field of `settings.json`, with its type, default, range and whether the web UI can change it, and a short list of the ones to check on a server. See [Settings Reference](https://github.com/rettui-dev/rettui/wiki/Settings-Reference).
 - **Deploying a node:** how rettui as a client differs from `rettui node`, setting up transport servers, and a Docker Compose file and systemd unit for a public node. See [Deploying a Node](https://github.com/rettui-dev/rettui/wiki/Deploying-a-Node).
