@@ -1,0 +1,52 @@
+%YAML 1.2
+---
+name: Swift
+file_extensions: [swift]
+first_line_match: '^#!.*\bswift'
+scope: source.swift
+contexts:
+  main:
+    - match: '//.*$'
+      scope: comment.line.double-slash.swift
+    - match: '/\*'
+      push: block-comment
+    - match: '"""'
+      push: multiline-string
+    - match: '"'
+      push: string
+    - match: '@[A-Za-z_]\w*'
+      scope: storage.type.attribute.swift
+    - match: '#(?:if|elseif|else|endif|available|selector|keyPath|warning|error|file|line|function)\b'
+      scope: keyword.control.directive.swift
+    - match: '\b(func)\s+([A-Za-z_]\w*)'
+      captures:
+        1: keyword.declaration.function.swift
+        2: entity.name.function.swift
+    - match: '\b(?:associatedtype|class|deinit|enum|extension|fileprivate|func|import|init|inout|internal|let|open|operator|private|precedencegroup|protocol|public|rethrows|static|struct|subscript|typealias|var|break|case|catch|continue|default|defer|do|else|fallthrough|for|guard|if|in|repeat|return|throw|switch|where|while|as|await|async|actor|convenience|dynamic|final|indirect|lazy|mutating|nonmutating|optional|override|required|some|super|self|Self|throws|try|is|weak|unowned|willSet|didSet)\b'
+      scope: keyword.control.swift
+    - match: '\b(?:true|false|nil)\b'
+      scope: constant.language.swift
+    - match: '\b(?:0[xX][0-9A-Fa-f_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)\b'
+      scope: constant.numeric.swift
+    - match: '\b[A-Z]\w*\b'
+      scope: support.class.swift
+    - match: '\b[a-z_]\w*(?=\s*[(<{])'
+      scope: variable.function.swift
+  block-comment:
+    - meta_scope: comment.block.swift
+    - match: '/\*'
+      push: block-comment
+    - match: '\*/'
+      pop: true
+  string:
+    - meta_scope: string.quoted.double.swift
+    - match: '\\.'
+      scope: constant.character.escape.swift
+    - match: '"|$'
+      pop: true
+  multiline-string:
+    - meta_scope: string.quoted.triple.swift
+    - match: '\\.'
+      scope: constant.character.escape.swift
+    - match: '"""'
+      pop: true

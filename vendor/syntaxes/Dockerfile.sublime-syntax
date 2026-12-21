@@ -1,0 +1,33 @@
+%YAML 1.2
+---
+name: Dockerfile
+file_extensions: [dockerfile, Dockerfile, containerfile, Containerfile]
+scope: source.dockerfile
+contexts:
+  main:
+    - match: '^\s*#.*$'
+      scope: comment.line.number-sign.dockerfile
+    - match: '(?i)^\s*(?:FROM|RUN|CMD|LABEL|MAINTAINER|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b'
+      scope: keyword.control.dockerfile
+    - match: '(?i)\bAS\b'
+      scope: keyword.control.dockerfile
+    - match: '"'
+      push: double-quoted
+    - match: ''''
+      push: single-quoted
+    - match: '\$(?:\{[^}\n]*\}|\w+)'
+      scope: variable.other.dockerfile
+    - match: '(?<![\w.:/-])\d+\b'
+      scope: constant.numeric.dockerfile
+  double-quoted:
+    - meta_scope: string.quoted.double.dockerfile
+    - match: '\\.'
+      scope: constant.character.escape.dockerfile
+    - match: '"|$'
+      pop: true
+  single-quoted:
+    - meta_scope: string.quoted.single.dockerfile
+    - match: ''''
+      pop: true
+    - match: '$'
+      pop: true
