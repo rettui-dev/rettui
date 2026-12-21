@@ -4,9 +4,10 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.3.0
 
-Changes since v2.2.1: rettui now runs upstream rsReticulum 1.6.0 and rsLXMF 1.6.0 with no patches of our own, plus a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.
+Changes since v2.2.1: files of a repository's copy are shown with their code coloured, rettui now runs upstream rsReticulum 1.6.0 and rsLXMF 1.6.0 with no patches of our own, plus a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.
 
 ### Added
+- **Colour in the files of a repository's copy:** the code you read in the Repos tab, in the terminal and in the web UI, now has its comments, strings, numbers, keywords, types and function names coloured, for the common languages (Rust, Python, JavaScript, JSON, Markdown, C, Go, Java, shell and more, by the file's name). See [Repos](https://github.com/rettui-dev/rettui/wiki/Repos).
 - **Upstream rsReticulum and rsLXMF 1.6.0:** rettui no longer uses its own forks of rsReticulum and rsLXMF. It builds on ratspeak's 1.6.0 releases as they are, and the git client (rngit) follows them too. See [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
 - **Stamps as in Reticulum 1.6.2:** announces, path requests and link requests that arrive without a valid stamp are dropped, and every link request is stamped, by default. The Reticulum config editor shows these as on, and notes that setting them to No does not turn them off. See [Settings and Reticulum Config](https://github.com/rettui-dev/rettui/wiki/Settings-and-Reticulum-Config).
 - **Mixed Reticulum versions:** Reticulum 1.6.2 and rsReticulum 1.6.0 now check stamps and stamp every link request, and a node that has no stamp support yet (MicroReticulum, for one) may not be heard or reached. A report on the Reticulum forum says paths over an RNode stop resolving after the upgrade to 1.6.2; setting `enforce_stamps = no` did not help there, so the cause is not confirmed. Move the nodes you run to 1.6.2 or rsReticulum 1.6.0 together, and see [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).

@@ -145,6 +145,16 @@ the newest 200 commits. Nothing is asked of the node, so it works with no
 connection. If the node doesn't answer when a repository is opened, its
 branches and tags are the copy's, and the pane says so.
 
+- Source code is coloured, in the terminal and in the web UI: comments (dim),
+  strings, numbers, keywords, types, function names and constants such as
+  `true` or `null`. The language comes from the file's name: Rust, Python,
+  JavaScript (and TypeScript, which is read as JavaScript), JSON, Markdown,
+  C, C++, C#, Java, Go, Ruby, PHP, Perl, Lua, Shell, SQL, HTML, CSS, XML,
+  YAML, Makefile, diff, LaTeX, Haskell, Scala and a few more. A file of a
+  language it doesn't know (TOML, for one) is shown plain. Only the first
+  5000 lines are coloured, a line longer than 1000 bytes is left plain, and
+  so is a file that takes too long to read. The colours follow the TUI's
+  theme, so they read on light and dark terminals.
 - A file is shown as text up to 256 KB, with control characters taken out; a
   file that isn't text (or isn't valid UTF-8) says so and shows nothing. A
   file over 8 MB isn't read at all (it would be read whole to show its start),

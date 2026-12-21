@@ -3016,3 +3016,52 @@ fn a_muted_user_stays_in_the_room_and_is_muted_from_the_menu_or_by_command() {
     assert!(tui.app.set_sender_muted(0, &tui.app.identity_hash.clone(), true).is_err());
     assert!(tui.app.set_sender_muted(5, &CAROL, true).is_err());
 }
+
+#[test]
+fn a_file_of_a_copy_is_drawn_with_its_code_coloured() {
+    use crate::app::Tab;
+    use crate::app::repo_files::{Browse, BrowseView};
+    use crate::app::repos::{Detail, Load, OpenRepo};
+    use ratatui::style::Color;
+    for theme in ["dark", "light", "basic"] {
+        let mut tui = Tui::with(&format!("repo-file-colours-{theme}"), |s| s.tui_theme = theme.into());
+        let text = "fn main() { // go\n    let n = 7;\n}\n";
+        let spans = crate::syntax::highlight("main.rs", text);
+        let view = rngit::local::FileView { size: text.len() as u64, text: Some(text.into()), truncated: false };
+        tui.app.tab = Tab::Repos;
+        tui.app.repos.open = Some(OpenRepo {
+            url: rngit::RepoUrl::new([1; 16], "public", "demo").unwrap(),
+            refs: Load::Idle,
+            releases: Load::Idle,
+            work: Load::Idle,
+            perms: Load::Idle,
+            scope: rngit::client::WorkScope::Active,
+            detail: Some(Detail::Browse(Browse {
+                refname: "refs/heads/main".into(),
+                path: "main.rs".into(),
+                view: BrowseView::File(view, spans),
+            })),
+            from_copy: false,
+        });
+        let screen = tui.draw();
+        assert!(screen.contains("fn main() { // go"), "{theme}: {screen}");
+        // Where a word is on the screen, the colour of its first cell.
+        let colour_of = |word: &str| {
+            let buffer = tui.buffer();
+            let area = buffer.area;
+            (0..area.height)
+                .flat_map(|y| (0..area.width).map(move |x| (x, y)))
+                .find(|&(x, y)| {
+                    let row: String = (x..area.width.min(x + word.len() as u16)).map(|x| buffer[(x, y)].symbol()).collect();
+                    row == word && buffer[(x, y)].fg != Color::Reset
+                })
+                .map(|(x, y)| buffer[(x, y)].fg)
+        };
+        let keyword = colour_of("fn").unwrap_or_else(|| panic!("{theme}: fn is coloured\n{screen}"));
+        let number = colour_of("7").unwrap_or_else(|| panic!("{theme}: 7 is coloured"));
+        let comment = colour_of("// go").unwrap_or_else(|| panic!("{theme}: the comment is coloured"));
+        assert_eq!(keyword, super::code(crate::syntax::Kind::Keyword), "{theme}");
+        assert_eq!(comment, super::dim(), "{theme}");
+        assert_ne!(keyword, number, "{theme}");
+    }
+}

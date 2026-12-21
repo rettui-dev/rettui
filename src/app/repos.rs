@@ -925,7 +925,7 @@ impl App {
             (Some(Detail::Browse(browse)), _) => match &browse.view {
                 BrowseView::Folder(entries) => entries.len(),
                 BrowseView::Log(commits) => commits.len(),
-                BrowseView::File(_) | BrowseView::Failed(_) => 0,
+                BrowseView::File(..) | BrowseView::Failed(_) => 0,
             },
             (None, RepoPane::Branches) => open.refs.ready().map_or(0, |r| r.refs.len()),
             (None, RepoPane::Releases) => open.releases.ready().map_or(0, |r| r.releases.len()),
@@ -937,7 +937,7 @@ impl App {
     fn move_repo_items(&mut self, delta: isize) {
         let reading = matches!(
             self.repos.open.as_ref().and_then(|o| o.detail.as_ref()),
-            Some(Detail::Doc { .. } | Detail::Browse(Browse { view: BrowseView::File(_) | BrowseView::Failed(_), .. }))
+            Some(Detail::Doc { .. } | Detail::Browse(Browse { view: BrowseView::File(..) | BrowseView::Failed(_), .. }))
         );
         if reading || (self.repos.pane == RepoPane::Permissions && self.repos.open.as_ref().is_some_and(|o| o.detail.is_none())) {
             self.repos.scroll = self.repos.scroll.saturating_add_signed(delta as i16);
