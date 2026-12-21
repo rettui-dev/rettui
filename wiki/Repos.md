@@ -153,8 +153,9 @@ branches and tags are the copy's, and the pane says so.
   SQL, HTML, CSS, XML, YAML, TOML, INI, Dockerfile, Makefile, diff, LaTeX,
   Haskell, Scala and a few more. A file of a language it doesn't know is
   shown plain. Only the first
-  5000 lines are coloured, a line longer than 1000 bytes is left plain, and
-  so is a file that takes too long to read. The colours follow the TUI's
+  5000 lines are coloured, and the colouring stops at a line longer than 1000
+  bytes (the rest of the file is plain), and at a file that takes too long
+  to read. The colours follow the TUI's
   theme, so they read on light and dark terminals.
 - A file is shown as text up to 256 KB, with control characters taken out; a
   file that isn't text (or isn't valid UTF-8) says so and shows nothing. A
