@@ -1,0 +1,49 @@
+%YAML 1.2
+---
+name: Kotlin
+file_extensions: [kt, kts]
+scope: source.kotlin
+contexts:
+  main:
+    - match: '//.*$'
+      scope: comment.line.double-slash.kotlin
+    - match: '/\*'
+      push: block-comment
+    - match: '"""'
+      push: raw-string
+    - match: '"'
+      push: string
+    - match: '''(?:[^''\\\n]|\\.[^''\n]*)'''
+      scope: string.quoted.single.kotlin
+    - match: '@[A-Za-z_]\w*'
+      scope: storage.type.annotation.kotlin
+    - match: '\b(fun)\s+(?:<[^>\n]*>\s*)?(?:[\w.]+\.)?([A-Za-z_]\w*)'
+      captures:
+        1: keyword.declaration.function.kotlin
+        2: entity.name.function.kotlin
+    - match: '\b(?:as|break|class|continue|do|else|for|fun|if|in|interface|is|object|package|return|super|this|throw|try|typealias|typeof|val|var|when|while|by|catch|constructor|delegate|dynamic|field|file|finally|get|import|init|param|property|receiver|set|setparam|value|where|abstract|actual|annotation|companion|const|crossinline|data|enum|expect|external|final|infix|inline|inner|internal|lateinit|noinline|open|operator|out|override|private|protected|public|reified|sealed|suspend|tailrec|vararg)\b'
+      scope: keyword.control.kotlin
+    - match: '\b(?:true|false|null)\b'
+      scope: constant.language.kotlin
+    - match: '\b(?:0[xX][0-9A-Fa-f_]+|0[bB][01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?[fFLuU]*)\b'
+      scope: constant.numeric.kotlin
+    - match: '\b[A-Z]\w*\b'
+      scope: support.class.kotlin
+    - match: '\b[a-z_]\w*(?=\s*[(<{])'
+      scope: variable.function.kotlin
+  block-comment:
+    - meta_scope: comment.block.kotlin
+    - match: '/\*'
+      push: block-comment
+    - match: '\*/'
+      pop: true
+  string:
+    - meta_scope: string.quoted.double.kotlin
+    - match: '\\.'
+      scope: constant.character.escape.kotlin
+    - match: '"|$'
+      pop: true
+  raw-string:
+    - meta_scope: string.quoted.triple.kotlin
+    - match: '"""'
+      pop: true

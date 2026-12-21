@@ -1,0 +1,57 @@
+%YAML 1.2
+---
+name: TOML
+file_extensions: [toml, Cargo.lock, Pipfile]
+scope: source.toml
+contexts:
+  main:
+    - match: '#.*$'
+      scope: comment.line.number-sign.toml
+    - match: '^\s*(\[\[?)([^\]\n]*)(\]\]?)'
+      captures:
+        1: punctuation.definition.table.toml
+        2: entity.name.section.toml
+        3: punctuation.definition.table.toml
+    - match: '^\s*([A-Za-z0-9_.-]+|"[^"\n]*"|''[^''\n]*'')(?=\s*=)'
+      captures:
+        1: entity.name.tag.toml
+    - match: '"""'
+      push: basic-multiline
+    - match: ''''''''
+      push: literal-multiline
+    - match: '"'
+      push: basic-string
+    - match: ''''
+      push: literal-string
+    - match: '\b\d{4}-\d\d-\d\d(?:[Tt ]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d)?)?\b'
+      scope: constant.numeric.date.toml
+    - match: '\b\d\d:\d\d:\d\d(?:\.\d+)?\b'
+      scope: constant.numeric.date.toml
+    - match: '(?<![\w.-])[+-]?(?:0x[0-9A-Fa-f_]+|0o[0-7_]+|0b[01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)\b'
+      scope: constant.numeric.toml
+    - match: '\b(?:true|false)\b'
+      scope: constant.language.boolean.toml
+    - match: '(?<![\w.-])[+-]?(?:inf|nan)\b'
+      scope: constant.numeric.toml
+  basic-string:
+    - meta_scope: string.quoted.double.toml
+    - match: '\\.'
+      scope: constant.character.escape.toml
+    - match: '"|$'
+      pop: true
+  literal-string:
+    - meta_scope: string.quoted.single.toml
+    - match: ''''
+      pop: true
+    - match: '$'
+      pop: true
+  basic-multiline:
+    - meta_scope: string.quoted.triple.toml
+    - match: '\\.'
+      scope: constant.character.escape.toml
+    - match: '"""'
+      pop: true
+  literal-multiline:
+    - meta_scope: string.quoted.triple.toml
+    - match: ''''''''
+      pop: true

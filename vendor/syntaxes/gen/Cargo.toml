@@ -1,0 +1,13 @@
+# Builds ../extra.packdump from the .sublime-syntax files next to it. It is not
+# part of rettui's build (it needs syntect's YAML loader, which rettui leaves
+# out), so it has a workspace of its own.
+[package]
+name = "syntaxes-gen"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+syntect = { version = "5.3", default-features = false, features = ["parsing", "yaml-load", "regex-fancy"] }

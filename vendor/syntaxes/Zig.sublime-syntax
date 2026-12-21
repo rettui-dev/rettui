@@ -1,0 +1,39 @@
+%YAML 1.2
+---
+name: Zig
+file_extensions: [zig, zon]
+scope: source.zig
+contexts:
+  main:
+    - match: '//.*$'
+      scope: comment.line.double-slash.zig
+    - match: '\\\\.*$'
+      scope: string.unquoted.multiline.zig
+    - match: '"'
+      push: string
+    - match: '''(?:[^''\\\n]|\\[^''\n]+)'''
+      scope: string.quoted.single.zig
+    - match: '@[A-Za-z_]\w*'
+      scope: support.function.builtin.zig
+    - match: '\b(fn)\s+([A-Za-z_]\w*)'
+      captures:
+        1: keyword.declaration.function.zig
+        2: entity.name.function.zig
+    - match: '\b(?:addrspace|align|allowzero|and|anyframe|anytype|asm|async|await|break|callconv|catch|comptime|const|continue|defer|else|enum|errdefer|error|export|extern|fn|for|if|inline|noalias|nosuspend|noinline|opaque|or|orelse|packed|pub|resume|return|linksection|struct|suspend|switch|test|threadlocal|try|union|unreachable|usingnamespace|var|volatile|while)\b'
+      scope: keyword.control.zig
+    - match: '\b(?:true|false|null|undefined)\b'
+      scope: constant.language.zig
+    - match: '\b(?:[iu][0-9]+|f(?:16|32|64|80|128)|usize|isize|bool|void|noreturn|type|anyerror|anyopaque|comptime_int|comptime_float|c_u?(?:short|int|long|longlong)|c_longdouble|c_char)\b'
+      scope: support.type.zig
+    - match: '\b(?:0x[0-9A-Fa-f_]+(?:\.[0-9A-Fa-f_]+)?(?:[pP][+-]?\d+)?|0o[0-7_]+|0b[01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)\b'
+      scope: constant.numeric.zig
+    - match: '\b[A-Z]\w*\b'
+      scope: support.class.zig
+    - match: '\b[a-z_]\w*(?=\s*\()'
+      scope: variable.function.zig
+  string:
+    - meta_scope: string.quoted.double.zig
+    - match: '\\.'
+      scope: constant.character.escape.zig
+    - match: '"|$'
+      pop: true

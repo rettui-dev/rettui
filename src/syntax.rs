@@ -65,6 +65,12 @@ pub type Spans = Vec<Vec<Span>>;
 
 static SYNTAXES: LazyLock<SyntaxSet> = LazyLock::new(SyntaxSet::load_defaults_newlines);
 
+/// Languages that syntect's bundled set lacks, written for rettui (see
+/// `vendor/syntaxes`). None only if the bundled dump is damaged, which a test
+/// rules out.
+static EXTRA: LazyLock<Option<SyntaxSet>> =
+    LazyLock::new(|| syntect::dumps::from_reader(&include_bytes!("../vendor/syntaxes/extra.packdump")[..]).ok());
+
 /// What scopes mean, innermost first: the first that matches a scope of the
 /// stack decides. Unlisted scopes (punctuation, variables, operators) take
 /// what holds them, or stay plain.
@@ -85,6 +91,10 @@ static RULES: LazyLock<Vec<(Scope, Option<Kind>)>> = LazyLock::new(|| {
         ("markup.heading", Some(Kind::Keyword)),
         ("entity.name.section", Some(Kind::Keyword)),
         ("markup.raw", Some(Kind::String)),
+        ("meta.diff", Some(Kind::Keyword)),
+        ("markup.inserted", Some(Kind::String)),
+        // No red among the seven: the nearest is the orange of constants.
+        ("markup.deleted", Some(Kind::Constant)),
         ("entity.name", Some(Kind::Type)),
         ("support.type", Some(Kind::Type)),
         ("support.class", Some(Kind::Type)),
@@ -95,25 +105,52 @@ static RULES: LazyLock<Vec<(Scope, Option<Kind>)>> = LazyLock::new(|| {
     .collect()
 });
 
-/// The syntax for a file called `path`, if it has one. Extensions of
-/// languages that the bundled syntaxes lack are read as a close relative.
-fn syntax_for(path: &str) -> Option<&'static SyntaxReference> {
+/// A syntax, and the set it belongs to (the parser needs both).
+type Found = (&'static SyntaxSet, &'static SyntaxReference);
+
+/// The sets to look in, the extra languages first.
+fn sets() -> impl Iterator<Item = &'static SyntaxSet> {
+    EXTRA.as_ref().into_iter().chain(std::iter::once(&*SYNTAXES))
+}
+
+/// The syntax for a file called `path`, if it has one: by its name, by its
+/// extension (a close relative's when the language is not bundled), and for a
+/// script, by the `#!` line that `text` starts with.
+fn syntax_for(path: &str, text: &str) -> Option<Found> {
     let name = path.rsplit('/').next().unwrap_or(path);
-    let set: &'static SyntaxSet = &SYNTAXES;
-    let found = set.find_syntax_by_extension(name).or_else(|| {
-        let (_, ext) = name.rsplit_once('.')?;
-        let ext = ext.to_ascii_lowercase();
-        let ext = match ext.as_str() {
-            "mjs" | "cjs" | "jsx" | "ts" | "tsx" | "mts" | "cts" => "js",
-            "jsonc" | "json5" | "geojson" => "json",
-            "markdown" | "mkd" => "md",
-            "yaml" => "yml",
-            other => other,
-        };
-        set.find_syntax_by_extension(ext)
-    })?;
-    // Plain text has nothing to colour.
-    (found.name != "Plain Text").then_some(found)
+    let ext = name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase());
+    let ext = match ext.as_deref() {
+        Some("mjs" | "cjs" | "jsx" | "ts" | "tsx" | "mts" | "cts") => Some("js"),
+        Some("jsonc" | "json5" | "geojson") => Some("json"),
+        Some("markdown" | "mkd") => Some("md"),
+        Some("scss" | "less") => Some("css"),
+        Some("ksh" | "dash") => Some("sh"),
+        Some("plist") => Some("xml"),
+        Some("ino") => Some("cpp"),
+        other => other,
+    };
+    let by_name = match name.to_ascii_lowercase().as_str() {
+        "pkgbuild" => Some("sh"),
+        ".zshrc" => Some("zsh"),
+        _ => None,
+    };
+    let first = text.lines().next().unwrap_or_default();
+    sets().find_map(|set| {
+        let syntax = set
+            .find_syntax_by_extension(name)
+            .or_else(|| by_name.and_then(|n| set.find_syntax_by_extension(n)))
+            .or_else(|| ext.and_then(|e| set.find_syntax_by_extension(e)))
+            // Only a script's `#!` line is looked at, and not if it is long.
+            .or_else(|| if first.starts_with("#!") && first.len() <= 256 { set.find_syntax_by_first_line(first) } else { None })?;
+        // Plain text has nothing to colour.
+        (syntax.name != "Plain Text").then_some((set, syntax))
+    })
+}
+
+/// The name of the language of a file called `path` (`text` is what it
+/// holds), as the highlighter knows it.
+pub fn language(path: &str, text: &str) -> Option<&'static str> {
+    syntax_for(path, text).map(|(_, syntax)| syntax.name.as_str())
 }
 
 /// The kind of the innermost scope of `stack` that means something.
@@ -133,7 +170,7 @@ fn highlight_within(path: &str, text: &str, budget: Duration) -> Spans {
     if text.is_empty() || text.len() > MAX_BYTES {
         return Vec::new();
     }
-    let Some(syntax) = syntax_for(path) else { return Vec::new() };
+    let Some((set, syntax)) = syntax_for(path, text) else { return Vec::new() };
     let started = Instant::now();
     let mut state = ParseState::new(syntax);
     let mut stack = ScopeStack::new();
@@ -154,7 +191,7 @@ fn highlight_within(path: &str, text: &str, budget: Duration) -> Spans {
         line.push_str(raw.strip_suffix('\r').unwrap_or(raw));
         let end = line.len();
         line.push('\n');
-        let Ok(ops) = state.parse_line(&line, &SYNTAXES) else { return Vec::new() };
+        let Ok(ops) = state.parse_line(&line, set) else { return Vec::new() };
         let mut pieces: Vec<Span> = Vec::new();
         let mut at = 0;
         let mut kind = kind_of(&stack);
@@ -296,7 +333,33 @@ mod tests {
     #[test]
     fn odd_text_never_panics() {
         for text in ["\r\n\r\n", "\0\u{1}\u{7f}", "\"unterminated", "/* open", "fn \u{1F600}", "((((((((((", "\\", "'''"] {
-            for path in ["a.rs", "a.py", "a.js", "a.json", "a.md", "a.html", "a.sh", "a.c", "a.yml", "a.xml"] {
+            for path in [
+                "a.rs",
+                "a.py",
+                "a.js",
+                "a.json",
+                "a.md",
+                "a.html",
+                "a.sh",
+                "a.c",
+                "a.yml",
+                "a.xml",
+                "a.toml",
+                "a.ini",
+                "Dockerfile",
+                "a.kt",
+                "a.swift",
+                "a.zig",
+                "a.sql",
+                "a.css",
+                "a.diff",
+                "a.go",
+                "a.java",
+                "a.cs",
+                "a.lua",
+                "a.rb",
+                "Makefile",
+            ] {
                 let spans = hl(path, text);
                 let lines: Vec<&str> = text.split('\n').collect();
                 for (i, pieces) in spans.iter().enumerate() {
@@ -340,5 +403,118 @@ mod tests {
         assert_eq!(json[0][0], serde_json::json!([0, 3, "keyword"]));
         assert_eq!(json[1], serde_json::json!([]));
         assert_eq!(json[2][0], serde_json::json!([0, 3, "keyword"]));
+    }
+
+    #[test]
+    fn the_bundled_extra_languages_load() {
+        assert!(EXTRA.as_ref().is_some_and(|set| set.syntaxes().len() >= 6));
+    }
+
+    #[test]
+    fn languages_are_found_by_name_extension_and_first_line() {
+        let name = |path: &str, text: &str| language(path, text);
+        assert_eq!(name("src/main.rs", ""), Some("Rust"));
+        assert_eq!(name("a/b/Makefile", ""), Some("Makefile"));
+        assert_eq!(name("Dockerfile", ""), Some("Dockerfile"));
+        assert_eq!(name("ci/build.dockerfile", ""), Some("Dockerfile"));
+        assert_eq!(name("Containerfile", ""), Some("Dockerfile"));
+        assert_eq!(name("x.PY", ""), Some("Python"));
+        assert_eq!(name("Cargo.lock", ""), Some("TOML"));
+        assert_eq!(name("a.toml", ""), Some("TOML"));
+        assert_eq!(name("a.service", ""), Some("INI"));
+        assert_eq!(name("a.kts", ""), Some("Kotlin"));
+        assert_eq!(name("a.swift", ""), Some("Swift"));
+        assert_eq!(name("a.zig", ""), Some("Zig"));
+        assert_eq!(name("a.scss", ""), Some("CSS"));
+        assert_eq!(name("PKGBUILD", ""), Some("Bourne Again Shell (bash)"));
+        assert_eq!(name("a.mjs", ""), Some("JavaScript"));
+        assert_eq!(name("bin/tool", "#!/usr/bin/env python3\nx = 1"), Some("Python"));
+        assert_eq!(name("run", "#!/bin/bash -e\nls"), Some("Bourne Again Shell (bash)"));
+        assert_eq!(name("run", "#!/usr/bin/env swift\nlet x = 1"), Some("Swift"));
+        // A first line only counts as a script's when it starts `#!`, and is short.
+        assert_eq!(name("run", "python3\nx"), None);
+        assert_eq!(name("run", &format!("#!/bin/bash {}\n", "x".repeat(300))), None);
+        assert_eq!(name("notes.txt", ""), None);
+        assert_eq!(name("noext", "#!"), None);
+        assert_eq!(name("", ""), None);
+    }
+
+    #[test]
+    fn languages_the_set_lacks_are_coloured() {
+        let toml = found("a.toml", "[package]\nname = \"rettui\" # it\nn = 0x1F\non = true\nd = 1979-05-27\n");
+        assert!(has(&toml, Kind::Keyword, "package"), "{toml:?}");
+        assert!(has(&toml, Kind::Keyword, "name"), "{toml:?}");
+        assert!(has(&toml, Kind::String, "\"rettui\"") && has(&toml, Kind::Comment, "# it"), "{toml:?}");
+        assert!(
+            has(&toml, Kind::Number, "0x1F") && has(&toml, Kind::Constant, "true") && has(&toml, Kind::Number, "1979-05-27"),
+            "{toml:?}"
+        );
+        let multi = found("a.toml", "s = \"\"\"a\nb\"\"\"\nt = \'\'\'x\'\'\'\n");
+        assert!(multi.iter().any(|(k, t)| *k == Kind::String && t.starts_with('b')), "{multi:?}");
+        let ini = found("a.ini", "; c\n[main]\nkey = \"v\"\nn = 5\nflag = yes\n");
+        assert!(has(&ini, Kind::Comment, "; c") && has(&ini, Kind::Keyword, "main") && has(&ini, Kind::Keyword, "key"), "{ini:?}");
+        assert!(has(&ini, Kind::String, "\"v\"") && has(&ini, Kind::Number, "5") && has(&ini, Kind::Constant, "yes"), "{ini:?}");
+        let docker = found("Dockerfile", "# base\nFROM rust AS build\nENV A=\"b\" C=$D\n");
+        assert!(
+            has(&docker, Kind::Comment, "# base") && has(&docker, Kind::Keyword, "FROM") && has(&docker, Kind::Keyword, "AS"),
+            "{docker:?}"
+        );
+        assert!(has(&docker, Kind::Keyword, "ENV") && has(&docker, Kind::String, "\"b\""), "{docker:?}");
+        let kotlin = found("a.kt", "/* c */\nfun main() {\n  val s = \"x\"\n  println(1)\n}\n@Test class A\n");
+        assert!(
+            has(&kotlin, Kind::Keyword, "fun") && has(&kotlin, Kind::Function, "main") && has(&kotlin, Kind::Keyword, "val"),
+            "{kotlin:?}"
+        );
+        assert!(
+            has(&kotlin, Kind::String, "\"x\"") && has(&kotlin, Kind::Function, "println") && has(&kotlin, Kind::Number, "1"),
+            "{kotlin:?}"
+        );
+        assert!(
+            has(&kotlin, Kind::Keyword, "@Test") && has(&kotlin, Kind::Type, "A") && has(&kotlin, Kind::Comment, "/* c */"),
+            "{kotlin:?}"
+        );
+        let swift = found("a.swift", "// c\nfunc go(_ x: Int) -> Bool {\n  let s = \"a\\(x)\"\n  return nil == 2\n}\n");
+        assert!(has(&swift, Kind::Keyword, "func") && has(&swift, Kind::Function, "go") && has(&swift, Kind::Type, "Int"), "{swift:?}");
+        assert!(has(&swift, Kind::Constant, "nil") && has(&swift, Kind::Number, "2") && has(&swift, Kind::Comment, "// c"), "{swift:?}");
+        let zig = found("a.zig", "const std = @import(\"std\");\npub fn main() !void {\n  var x: u32 = 0b1;\n}\n// c\n");
+        assert!(has(&zig, Kind::Keyword, "const") && has(&zig, Kind::Keyword, "pub") && has(&zig, Kind::Function, "main"), "{zig:?}");
+        assert!(has(&zig, Kind::Function, "@import") && has(&zig, Kind::String, "\"std\"") && has(&zig, Kind::Type, "u32"), "{zig:?}");
+        assert!(has(&zig, Kind::Number, "0b1") && has(&zig, Kind::Comment, "// c"), "{zig:?}");
+    }
+
+    #[test]
+    fn other_bundled_languages_are_coloured() {
+        let yaml = found("a.yml", "on:\n  push: true\n");
+        assert!(has(&yaml, Kind::Keyword, "push") && has(&yaml, Kind::Constant, "true"), "{yaml:?}");
+        let c = found("a.c", "/* one\ntwo */ int x;\n#include <stdio.h>\n");
+        assert!(c.iter().any(|(k, t)| *k == Kind::Comment && t.starts_with("two")), "{c:?}");
+        assert!(has(&found("a.sql", "SELECT * FROM t WHERE a = 'x'"), Kind::Keyword, "WHERE"));
+        assert!(has(&found("a.sh", "# c\necho \"$HOME\"\n"), Kind::Comment, "# c"));
+        assert!(has(&found("a.html", "<!-- c -->\n<a href=\"x\">y</a>"), Kind::Comment, "<!-- c -->"));
+        assert!(has(&found("a.css", "a { color: red; } /* c */"), Kind::Comment, "/* c */"));
+        assert!(has(&found("a.lua", "--[[ x ]] local y = nil"), Kind::Comment, "--[[ x ]]"));
+        assert!(has(&found("a.go", "func main() {}\n"), Kind::Keyword, "func"));
+        assert!(has(&found("a.java", "public class A {}\n"), Kind::Keyword, "class"));
+        assert!(has(&found("a.rb", "def f; end # c\n"), Kind::Comment, "# c"));
+        assert!(has(&found("a.cs", "class A { int x = 1; }\n"), Kind::Keyword, "class"));
+        let diff = found("a.diff", "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new\n same\n");
+        assert!(has(&diff, Kind::Keyword, "@@ -1 +1 @@") && has(&diff, Kind::Keyword, "--- a"), "{diff:?}");
+        assert!(has(&diff, Kind::Constant, "-old") && has(&diff, Kind::String, "+new"), "{diff:?}");
+        assert!(!diff.iter().any(|(_, t)| t.contains("same")), "{diff:?}");
+    }
+
+    #[test]
+    fn a_long_line_takes_one_pass() {
+        let line = "${a &b [c] key: 'd $x <e f=\"".repeat(20_000);
+        let started = Instant::now();
+        for path in ["a.sh", "a.html", "a.yml", "a.toml", "a.rs", "a.c", "Makefile", "a.ini", "a.kt"] {
+            assert!(hl(path, &line).iter().all(Vec::is_empty), "{path}");
+        }
+        // Many short ones are fine, too.
+        let many = "${a &b [c] key: 'd $x <e f=\"\n".repeat(2000);
+        for path in ["a.sh", "a.html", "a.yml", "a.toml", "a.rs", "a.c", "Makefile", "a.ini", "a.kt"] {
+            let _ = hl(path, &many);
+        }
+        assert!(started.elapsed() < Duration::from_secs(60), "{:?}", started.elapsed());
     }
 }
