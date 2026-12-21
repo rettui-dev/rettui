@@ -36,11 +36,14 @@ const CODE_KINDS = new Set(['comment', 'string', 'number', 'keyword', 'type', 'f
 function colourCode(text, spans) {
   const out = document.createDocumentFragment();
   if (!Array.isArray(spans) || !spans.length) {
-    out.append(text);
+    if (text) out.append(text);
     return out;
   }
   const lines = text.split('\n');
-  lines.forEach((line, i) => {
+  // Only the lines that have spans are walked; the rest is one text node.
+  const coloured = Math.min(spans.length, lines.length);
+  for (let i = 0; i < coloured; i++) {
+    const line = lines[i];
     const pieces = spans[i];
     let at = 0;
     if (Array.isArray(pieces)) {
@@ -57,8 +60,11 @@ function colourCode(text, spans) {
         at = end;
       }
     }
-    out.append(at < line.length ? line.slice(at) : '', i < lines.length - 1 ? '\n' : '');
-  });
+    const rest = line.slice(at) + (i < lines.length - 1 ? '\n' : '');
+    if (rest) out.append(rest);
+  }
+  const tail = lines.slice(coloured).join('\n');
+  if (tail) out.append(tail);
   return out;
 }
 
