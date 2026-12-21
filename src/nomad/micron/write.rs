@@ -138,15 +138,16 @@ fn micron_lines(text: &str) -> Vec<String> {
 /// Source code as Micron lines, coloured for the file called `path` (as plain
 /// text when that is `None`, or the language is not known). Each line is
 /// escaped, but not for the start of a line: put something before it, or use
-/// [`line`]'s escaping, as needed.
-pub fn code(path: Option<&str>, text: &str) -> Vec<String> {
+/// [`line`]'s escaping, as needed. The colouring comes out of the response's
+/// `allowance`; when it is spent the text is plain.
+pub fn code(path: Option<&str>, text: &str, allowance: &syntax::Allowance) -> Vec<String> {
     let lines: Vec<&str> = text.split('\n').collect();
     let plain = |line: &str| escape(line.strip_suffix('\r').unwrap_or(line));
     let Some(path) = path else { return lines.into_iter().map(plain).collect() };
     if is_micron(path) {
         return micron_lines(text);
     }
-    let mut spans = syntax::highlight(path, text).into_iter();
+    let mut spans = syntax::highlight_from(path, text, allowance).into_iter();
     lines
         .into_iter()
         .map(|line| {
@@ -174,6 +175,7 @@ mod tests {
 
     use super::*;
     use crate::nomad::micron;
+    use crate::syntax::Allowance;
 
     /// What a line of Micron shows.
     fn shown(source: &str) -> String {
@@ -221,14 +223,27 @@ mod tests {
 
     #[test]
     fn code_is_coloured_and_still_reads_the_same() {
-        let lines = code(Some("main.rs"), "fn main() { let s = \"`x`\\\\\"; } // hi\r\n\tok");
+        let lines = code(Some("main.rs"), "fn main() { let s = \"`x`\\\\\"; } // hi\r\n\tok", &Allowance::new());
         assert!(lines[0].contains("`Fc8ffn`f") && lines[0].contains("`F888`*// hi`*`f"), "{}", lines[0]);
         assert_eq!(shown(&lines[0]), "fn main() { let s = \"`x`\\\\\"; } // hi");
         assert_eq!(shown(&lines[1]), "    ok");
-        assert_eq!(code(None, "plain `text`"), ["plain \\`text\\`"]);
-        let mu = code(Some("index.mu"), ">Title\n`!bold`!");
+        assert_eq!(code(None, "plain `text`", &Allowance::new()), ["plain \\`text\\`"]);
+        let mu = code(Some("index.mu"), ">Title\n`!bold`!", &Allowance::new());
         assert!(mu[0].starts_with("`Fc8f>") && mu[1].contains("`Fe87"), "{mu:?}");
         assert_eq!(shown(&format!(" {}", mu[1])), " `!bold`!");
+    }
+
+    #[test]
+    fn code_is_plain_once_the_allowance_is_spent() {
+        let text = "fn main() { let s = \"`x`\"; } // hi\r\n\tok";
+        let spent = Allowance::with(std::time::Duration::ZERO, crate::syntax::MAX_BYTES);
+        let plain = code(None, text, &spent);
+        assert_eq!(code(Some("main.rs"), text, &spent), plain);
+        assert_ne!(code(Some("main.rs"), text, &Allowance::new()), plain, "it is coloured with time to spare");
+        // One response's blocks share it: when the bytes are gone, the later ones are plain.
+        let few = Allowance::with(std::time::Duration::from_secs(600), text.len());
+        assert_ne!(code(Some("main.rs"), text, &few), plain);
+        assert_eq!(code(Some("main.rs"), text, &few), plain);
     }
 
     #[test]
@@ -240,7 +255,7 @@ mod tests {
         assert_eq!(language("notes.txt", ""), None);
         assert_eq!(language("mu", ""), None);
         // Micron is not read as code: its markup is coloured as the page source view does.
-        let mu = code(Some("a.MU"), "# a comment\n>Heading\n`[link`:/page/x.mu]");
+        let mu = code(Some("a.MU"), "# a comment\n>Heading\n`[link`:/page/x.mu]", &Allowance::new());
         assert!(mu[0].starts_with("`F888`*"), "{mu:?}");
         assert!(mu[1].starts_with("`Fc8f>"), "{mu:?}");
         assert!(mu[2].contains("`F7bf"), "{mu:?}");
@@ -256,7 +271,7 @@ mod tests {
             ("a.rs", "// \u{1F600} é\nlet s = \"é\";"),
             ("a.unknown", "plain `text` \\"),
         ] {
-            let lines = code(Some(path), text);
+            let lines = code(Some(path), text, &Allowance::new());
             let expected: Vec<String> = text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l).replace('\t', "    ")).collect();
             assert_eq!(lines.len(), expected.len(), "{path}");
             for (made, want) in lines.iter().zip(&expected) {
@@ -265,7 +280,7 @@ mod tests {
         }
         // Past the lines the highlighter reads, a text is plain.
         let long = "a\n".repeat(crate::syntax::MAX_LINES + 5);
-        let lines = code(Some("a.rs"), &long);
+        let lines = code(Some("a.rs"), &long, &Allowance::new());
         assert_eq!(lines.len(), crate::syntax::MAX_LINES + 6);
         assert_eq!(lines.last().map(String::as_str), Some(""));
     }

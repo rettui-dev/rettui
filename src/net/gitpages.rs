@@ -93,7 +93,7 @@ impl<E: std::fmt::Display> From<E> for Missing {
 /// didn't identify).
 pub fn answer(node: &Node, site: &Site, path: &str, vars: &Vars, peer: Option<[u8; 16]>) -> (Reply, Status) {
     let peer = peer.unwrap_or(NULL_IDENT);
-    let pages = Pages { node, site, vars, peer };
+    let pages = Pages { node, site, vars, peer, colour: syntax::Allowance::new() };
     if node.blocked.contains(&peer) {
         let why = if peer == NULL_IDENT {
             "This node shows its repositories only to visitors who identify themselves. Identify to this node, then load the page again."
@@ -157,6 +157,8 @@ struct Pages<'a> {
     site: &'a Site,
     vars: &'a Vars,
     peer: [u8; 16],
+    /// What the colouring of this one response may use, all its code together.
+    colour: syntax::Allowance,
 }
 
 /// A link to one of these pages (or the download) on this node.
@@ -469,13 +471,13 @@ impl Pages<'_> {
                 let target = relative(path, url)?;
                 Some(link(said, BLOB, &repo.vars(&[("ref", &at.var), ("path", &target)])))
             };
-            return crate::markdown::micron(text, level, &to);
+            return crate::markdown::micron(text, level, &to, &self.colour);
         }
         if lower.ends_with(".mu") {
             // A page in the repository, as it would show on a node; `<` keeps its sections apart from this page's.
             return format!("<\n{text}\n<");
         }
-        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path), text);
+        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path), text, &self.colour);
         let width = lines.len().to_string().len();
         lines.iter().enumerate().map(|(i, l)| format!("`F666 {:>width$}`f  {l}\n", i + 1)).collect()
     }
@@ -538,7 +540,7 @@ impl Pages<'_> {
             shown += 1;
         }
         // Coloured from the top, so a comment or string begun above the page shows as one.
-        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path.as_str()), &text[..end]);
+        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path.as_str()), &text[..end], &self.colour);
         let width = (from + shown).to_string().len();
         for (i, l) in lines.iter().enumerate().skip(from - 1).take(shown) {
             body.push_str(&format!("`F666 {:>width$}`f  {l}\n", i + 1));
