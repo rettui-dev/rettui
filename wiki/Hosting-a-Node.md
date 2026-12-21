@@ -1336,7 +1336,7 @@ changing who may do what, and forks, mirrors and sync.
   each commit with the files it changed, and its branches and tags. A file is
   shown 1,000 lines a page; one over 8 MB can only be downloaded, and one over
   256 KB is shown without colour (so are the lines past the first 5,000, and
-  any line over 1,000 bytes). Markdown and Micron files are shown formatted,
+  every line from the first one over 1,000 bytes on). Markdown and Micron files are shown formatted,
   with a link to their source. Every visitor sees only the repositories they may
   read, as for a clone, and anyone who doesn't identify sees what
   `d7db22f63b453c23bb0688dde565b7c1` may. The pages use stock rngit's paths and
