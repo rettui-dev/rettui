@@ -27,6 +27,41 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// A file's text with its syntax colours: spans[i] holds the [start, end, kind]
+// pieces of line i (UTF-16 offsets in that line). The spans come from the
+// network, so a piece that is out of range, out of order or of an unknown kind
+// is skipped, and the text is always shown whole, as text nodes only.
+const CODE_KINDS = new Set(['comment', 'string', 'number', 'keyword', 'type', 'function', 'constant']);
+
+function colourCode(text, spans) {
+  const out = document.createDocumentFragment();
+  if (!Array.isArray(spans) || !spans.length) {
+    out.append(text);
+    return out;
+  }
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    const pieces = spans[i];
+    let at = 0;
+    if (Array.isArray(pieces)) {
+      for (const piece of pieces) {
+        if (!Array.isArray(piece)) continue;
+        const [start, end, kind] = piece;
+        if (!Number.isInteger(start) || !Number.isInteger(end) || !CODE_KINDS.has(kind)) continue;
+        if (start < at || end <= start || end > line.length) continue;
+        if (start > at) out.append(line.slice(at, start));
+        const span = document.createElement('span');
+        span.className = `hl-${kind}`;
+        span.textContent = line.slice(start, end);
+        out.append(span);
+        at = end;
+      }
+    }
+    out.append(at < line.length ? line.slice(at) : '', i < lines.length - 1 ? '\n' : '');
+  });
+  return out;
+}
+
 // A list's rows redrawn, with the keyboard's focus kept on the row it was
 // on (by its place in the list).
 function refill(list, ...nodes) {
@@ -9588,7 +9623,7 @@ app.views.repos = {
       const f = data.file;
       return [head(`${name} · /${path}`), f.text === null
         ? el('div', { class: 'empty', text: `Not text (${humanBytes(f.size)}): nothing to show.` })
-        : el('pre', { class: 'repo-text', text: f.text + (f.truncated ? `\n… cut here; the file is ${humanBytes(f.size)}` : '') })];
+        : el('pre', { class: 'repo-text' }, colourCode(f.text, f.spans), f.truncated ? `\n… cut here; the file is ${humanBytes(f.size)}` : null)];
     }
     return [head(`${name} · /${path}`), ...(data.folder.length ? data.folder.map((e) => el('div', { class: 'list-item', onclick: () => {
       const next = path ? `${path}/${e.name}` : e.name;
