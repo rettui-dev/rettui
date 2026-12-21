@@ -149,9 +149,10 @@ branches and tags are the copy's, and the pane says so.
   strings, numbers, keywords, types, function names and constants such as
   `true` or `null`. The language comes from the file's name: Rust, Python,
   JavaScript (and TypeScript, which is read as JavaScript), JSON, Markdown,
-  C, C++, C#, Java, Go, Ruby, PHP, Perl, Lua, Shell, SQL, HTML, CSS, XML,
-  YAML, Makefile, diff, LaTeX, Haskell, Scala and a few more. A file of a
-  language it doesn't know (TOML, for one) is shown plain. Only the first
+  C, C++, C#, Java, Kotlin, Swift, Zig, Go, Ruby, PHP, Perl, Lua, Shell,
+  SQL, HTML, CSS, XML, YAML, TOML, INI, Dockerfile, Makefile, diff, LaTeX,
+  Haskell, Scala and a few more. A file of a language it doesn't know is
+  shown plain. Only the first
   5000 lines are coloured, a line longer than 1000 bytes is left plain, and
   so is a file that takes too long to read. The colours follow the TUI's
   theme, so they read on light and dark terminals.
