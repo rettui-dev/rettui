@@ -39,6 +39,8 @@ jobs:
         with:
           # The tags, to number it and find the newest release.
           fetch-depth: 0
+          # The tag is pushed below with the token given to that step alone.
+          persist-credentials: false
 
       - name: Version, Cargo.lock and changelog
         id: prepare
@@ -49,12 +51,13 @@ jobs:
       - name: Tag
         env:
           TAG: ${{ steps.prepare.outputs.tag }}
+          TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -am "chore(release): $TAG"
           git tag -a "$TAG" -m "rettui $TAG"
-          git push origin "refs/tags/$TAG"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
 
       # A tag pushed with this workflow's token starts no workflow, so the
       # Release workflow is started on it by hand.
