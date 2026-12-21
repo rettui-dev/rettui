@@ -327,7 +327,7 @@ async fn propagate(
 /// Send `data` as a Resource, saying how much of it is sent, in whole
 /// percent. Cancelled, the Link is closed, which stops the transfer.
 async fn send_resource(handle: &LinkSessionHandle, data: Vec<u8>, compress: bool, sending: &Sending<'_>) -> Result<(), String> {
-    let options = ResourceOptions { auto_compress: compress, metadata: None };
+    let options = ResourceOptions { auto_compress: compress, metadata: None, app_flag: false };
     let transfer = handle.send_resource_bytes(data, options).await.map_err(|e| e.to_string())?;
     let mut progress = transfer.progress();
     let mut cancel = sending.cancel.clone();

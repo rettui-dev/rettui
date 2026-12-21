@@ -493,7 +493,7 @@ async fn offer_on(
     let blobs = messages.into_iter().map(|(_, data)| Value::Binary(data)).collect();
     let payload = encode(&Value::Array(vec![Value::from(now), Value::Array(blobs)]));
     let transfer = handle
-        .send_resource_bytes(payload, ResourceOptions { auto_compress: true, metadata: None })
+        .send_resource_bytes(payload, ResourceOptions { auto_compress: true, metadata: None, app_flag: false })
         .await
         .map_err(|e| Offered::Refused(Failure::Io, format!("couldn't send the messages: {e}")))?;
     match tokio::time::timeout(TRANSFER_TIMEOUT, transfer.concluded()).await {

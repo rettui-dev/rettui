@@ -962,6 +962,21 @@ mod tests {
         (ingest, delivered, identity)
     }
 
+    #[test]
+    fn a_message_store_opens_after_its_folder_is_moved() {
+        let root = std::env::temp_dir().join(format!("rettui-pn-moved-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (before, after) = (root.join("before"), root.join("after"));
+        std::fs::create_dir_all(&before).unwrap();
+        let open = |dir: &std::path::Path| {
+            PropagationNode::with_storage(PropagationNodeConfig::default(), [9; 16], dir.join("propagation")).map(drop)
+        };
+        open(&before).unwrap();
+        std::fs::rename(&before, &after).unwrap();
+        open(&after).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// A message to `to` (encrypted for `recipient`), packed for a
     /// propagation node with a stamp of `cost`, as a client sends it.
     fn transfer(to: Hash, recipient: &Identity, cost: f64) -> Vec<u8> {

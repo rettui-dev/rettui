@@ -2,6 +2,17 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## v2.3.1
+
+Changes since v2.3.0: rsReticulum and rsLXMF 1.6.1, and a hosted node's message store opens again after its folder is moved.
+
+### Fixed
+- **Propagation node after moving the data folder:** if you moved or renamed the folder that holds a hosted node's message store, the node would not start again. It now opens the store where it is. See [Hosting a Node](https://github.com/rettui-dev/rettui/wiki/Hosting-a-Node).
+- **What a propagation node accepts:** a hosted node no longer stores deposits too short to be a message, or messages whose stamp is worth nothing, as Python LXMF doesn't either.
+
+### Docs and development
+- **rsReticulum and rsLXMF 1.6.1:** both are still ratspeak's releases as they are, and the git client (rngit) follows them too. See [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
+
 ## v2.3.0
 
 Changes since v2.2.1: files of a repository's copy are shown with their code coloured, rettui now runs upstream rsReticulum 1.6.0 and rsLXMF 1.6.0 with no patches of our own, plus a reference for every setting and a guide to running a public node, and an advanced guide to a multi-node backbone.

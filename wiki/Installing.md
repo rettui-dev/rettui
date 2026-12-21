@@ -54,12 +54,12 @@ revisions that build together:
 
 | Submodule | Revision | Why |
 | --- | --- | --- |
-| rsReticulum | `0b7c207` | The [1.6.0 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.6.0) of ratspeak's rsReticulum, as it is, with no changes of ours. |
-| rsLXMF | `fb4b47b` | The [1.6.0 release](https://github.com/ratspeak/rsLXMF/releases/tag/v1.6.0) of ratspeak's rsLXMF, as it is. |
+| rsReticulum | `bff4d63` | The [1.6.1 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.6.1) of ratspeak's rsReticulum, as it is, with no changes of ours. |
+| rsLXMF | `86b65cd` | The [1.6.1 release](https://github.com/ratspeak/rsLXMF/releases/tag/v1.6.1) of ratspeak's rsLXMF, as it is. |
 
 ### Mixed Reticulum versions
 
-rsReticulum 1.6.0 follows Reticulum 1.6.2, which checks stamps (proof of work) on announces, path requests and link requests, and stamps every link request. A node without stamp support (MicroReticulum has none yet) may not be heard or reached by a node that checks them. Reports on the Reticulum forum say paths over an RNode stop resolving after the upgrade to 1.6.2. Turning `enforce_stamps` off did not fix it there, so the cause is not confirmed. Update the nodes you run together, and see the stamp options in [Settings and Reticulum Config](Settings-and-Reticulum-Config).
+rsReticulum 1.6 follows Reticulum 1.6.2, which checks stamps (proof of work) on announces, path requests and link requests, and stamps every link request. A node without stamp support (MicroReticulum has none yet) may not be heard or reached by a node that checks them. Reports on the Reticulum forum say paths over an RNode stop resolving after the upgrade to 1.6.2. Turning `enforce_stamps` off did not fix it there, so the cause is not confirmed. Update the nodes you run together, and see the stamp options in [Settings and Reticulum Config](Settings-and-Reticulum-Config).
 
 ## Updating
 

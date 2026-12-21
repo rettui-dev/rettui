@@ -194,7 +194,7 @@ pub async fn send(runtime: &ReticulumHandle, identity: Identity, to: Hash, bytes
     rand::thread_rng().fill_bytes(&mut data);
     let size = data.len();
     let started = Instant::now();
-    let transfer = match handle.send_resource_bytes(data, ResourceOptions { auto_compress: false, metadata: None }).await {
+    let transfer = match handle.send_resource_bytes(data, ResourceOptions { auto_compress: false, metadata: None, app_flag: false }).await {
         Ok(transfer) => transfer,
         Err(e) => {
             handle.close().await;
