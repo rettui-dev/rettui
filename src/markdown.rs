@@ -484,6 +484,8 @@ struct ToMicron<'a> {
     /// Headings start at this many `>`.
     level: usize,
     link: &'a dyn Fn(&str, &str) -> Option<String>,
+    /// What colouring all the page's code blocks may use between them.
+    colour: &'a crate::syntax::Allowance,
     quote: usize,
     lists: Vec<Option<u64>>,
     /// The marker the next line starts with (a list item's first line).
@@ -566,7 +568,7 @@ impl ToMicron<'_> {
         let Some((info, text)) = self.code.take() else { return };
         let file = fence_file(&info);
         let text = text.strip_suffix('\n').unwrap_or(&text);
-        for line in crate::nomad::micron::write::code(Some(&file), text) {
+        for line in crate::nomad::micron::write::code(Some(&file), text, self.colour) {
             let lead = self.lead();
             // Two spaces in, so nothing in it can mean something at the start of a line.
             self.out.push_str(&format!("{lead}  {line}\n"));
@@ -579,12 +581,14 @@ impl ToMicron<'_> {
 /// repository hosted here. Headings start at `level` `>`s; code blocks are
 /// coloured by the language their fence names; raw HTML is left out; and
 /// `link(text, address)` makes a link (Micron), or `None` shows its text
-/// with the address after it.
-pub fn micron(text: &str, level: usize, link: &dyn Fn(&str, &str) -> Option<String>) -> String {
+/// with the address after it. The code blocks share `colour`: once it is
+/// spent, the rest are plain.
+pub fn micron(text: &str, level: usize, link: &dyn Fn(&str, &str) -> Option<String>, colour: &crate::syntax::Allowance) -> String {
     let mut m = ToMicron {
         out: String::new(),
         level: level.max(1),
         link,
+        colour,
         quote: 0,
         lists: Vec::new(),
         marker: None,
@@ -698,6 +702,7 @@ pub fn micron(text: &str, level: usize, link: &dyn Fn(&str, &str) -> Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::syntax::Allowance;
 
     #[test]
     fn deeply_nested_quotes_cost_no_more_than_shallow_ones() {
@@ -735,7 +740,7 @@ mod tests {
     fn markdown_as_micron() {
         let text = "# Title\n\nSome **bold**, *it*, ``co`de`` and [a link](docs/x.md) or [web](https://e.org).\n\n## Use\n\n- one\n- two\n  1. nested\n\n> quoted\n\n```rust\nfn main() {}\n# not a heading\n```\n\n---\n\n#hash and <b>raw</b>\n\n- dash";
         let link = |said: &str, url: &str| (!url.contains("://")).then(|| format!("`[{said}`:/page/blob.mu`path={url}]"));
-        let made = micron(text, 2, &link);
+        let made = micron(text, 2, &link, &Allowance::new());
         let lines: Vec<&str> = made.lines().collect();
         assert_eq!(lines[0], ">>Title");
         assert!(lines[2].contains("`!bold`!") && lines[2].contains("`*it`*") && lines[2].contains("`Fdd6co\\`de`f"), "{}", lines[2]);
@@ -854,6 +859,22 @@ mod tests {
     }
 
     #[test]
+    fn a_page_of_code_blocks_is_plain_once_the_allowance_is_spent() {
+        let page = |lang: &str| format!("```{lang}\nlet a = 1; // x\n```\n\ntext\n\n").repeat(40);
+        let plain = micron(&page("text"), 1, &|_, _| None, &Allowance::new());
+        let coloured = micron(&page("rust"), 1, &|_, _| None, &Allowance::new());
+        assert_ne!(coloured, plain);
+        let spent = Allowance::with(std::time::Duration::ZERO, crate::syntax::MAX_BYTES);
+        assert_eq!(micron(&page("rust"), 1, &|_, _| None, &spent), plain);
+        // Room for 3 blocks' bytes: the first three are coloured and the other 37 are plain.
+        let few = Allowance::with(std::time::Duration::from_secs(600), 3 * "let a = 1; // x".len());
+        let made = micron(&page("rust"), 1, &|_, _| None, &few);
+        assert_ne!(made, plain);
+        assert_ne!(made, coloured);
+        assert!(made.ends_with(&plain[plain.len() / 2..]), "the later blocks are plain");
+    }
+
+    #[test]
     fn fences_name_a_file_the_highlighter_knows() {
         use crate::syntax::language;
         for (info, name) in [
@@ -875,7 +896,7 @@ mod tests {
         }
         assert_eq!(language(&fence_file(""), ""), None);
         assert_eq!(language(&fence_file("text"), ""), None);
-        let made = micron("```toml\n[a]\nk = 1\n```\n\n```micron\n>Head\n```", 1, &|_, _| None);
+        let made = micron("```toml\n[a]\nk = 1\n```\n\n```micron\n>Head\n```", 1, &|_, _| None, &Allowance::new());
         assert!(made.contains("`Fc8f") && made.contains("`Ff96"), "{made}");
     }
 }

@@ -7,6 +7,7 @@
 //! panic on it, and how much is highlighted is capped in lines, in bytes per
 //! line, in total bytes and in time.
 
+use std::cell::Cell;
 use std::ops::Range;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
@@ -164,6 +165,45 @@ fn kind_of(stack: &ScopeStack) -> Option<Kind> {
 /// language is not known, the text is too big, or reading it fails.
 pub fn highlight(path: &str, text: &str) -> Spans {
     highlight_within(path, text, BUDGET)
+}
+
+/// What one response (a page with many code blocks) may spend on colouring,
+/// in time and in bytes read, shared by all its blocks. Once it is spent,
+/// every later block is plain.
+#[derive(Debug)]
+pub struct Allowance {
+    deadline: Instant,
+    bytes: Cell<usize>,
+}
+
+impl Allowance {
+    /// A response's allowance, from now.
+    pub fn new() -> Self {
+        Self::with(BUDGET, MAX_BYTES)
+    }
+
+    /// An allowance of its own size.
+    pub(crate) fn with(time: Duration, bytes: usize) -> Self {
+        Self { deadline: Instant::now() + time, bytes: Cell::new(bytes) }
+    }
+}
+
+impl Default for Allowance {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// [`highlight`], out of what is left of a response's `allowance`: the text
+/// is plain if it is more than the bytes left, and is coloured as far as the
+/// time left allows.
+pub fn highlight_from(path: &str, text: &str, allowance: &Allowance) -> Spans {
+    let left = allowance.bytes.get();
+    if text.len() > left {
+        return Vec::new();
+    }
+    allowance.bytes.set(left - text.len());
+    highlight_within(path, text, allowance.deadline.saturating_duration_since(Instant::now()))
 }
 
 /// [`highlight`], giving up on the rest of the text after `budget`.
@@ -342,6 +382,19 @@ mod tests {
         let spans = hl("a.kt", &text);
         assert!(spans.len() <= 2, "no spans for the line after the long one");
         assert!(spans.get(2).is_none_or(Vec::is_empty));
+    }
+
+    #[test]
+    fn a_response_has_one_allowance_for_all_its_blocks() {
+        let text = "let a = 1;\n";
+        // Time spent: plain, as when the highlighter has nothing to say.
+        assert!(highlight_from("a.rs", text, &Allowance::with(Duration::ZERO, MAX_BYTES)).is_empty());
+        // Time left: coloured, and the bytes are used up block by block.
+        let allowance = Allowance::with(Duration::from_secs(600), text.len() * 2);
+        assert!(!highlight_from("a.rs", text, &allowance).is_empty());
+        assert!(!highlight_from("a.rs", text, &allowance).is_empty());
+        assert!(highlight_from("a.rs", text, &allowance).is_empty(), "past the bytes");
+        assert!(highlight_from("a.rs", "", &allowance).is_empty());
     }
 
     #[test]
