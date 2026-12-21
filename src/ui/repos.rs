@@ -452,6 +452,24 @@ fn draw_work(frame: &mut Frame, app: &mut App, open: &OpenRepo, area: Rect) {
     draw_list(frame, app, items, empty, list_area);
 }
 
+/// A line of a file with its coloured pieces (byte ranges of the line).
+fn coloured_line(line: &str, pieces: &[crate::syntax::Span]) -> Line<'static> {
+    let mut spans = Vec::new();
+    let mut at = 0;
+    for piece in pieces {
+        let (Some(plain), Some(text)) = (line.get(at..piece.range.start), line.get(piece.range.clone())) else { continue };
+        if !plain.is_empty() {
+            spans.push(Span::raw(plain.to_string()));
+        }
+        spans.push(Span::styled(text.to_string(), Style::default().fg(super::code(piece.kind))));
+        at = piece.range.end;
+    }
+    if let Some(rest) = line.get(at..).filter(|rest| !rest.is_empty()) {
+        spans.push(Span::raw(rest.to_string()));
+    }
+    Line::from(spans)
+}
+
 /// Text that scrolls (a document, the permissions).
 fn draw_scrolled(frame: &mut Frame, app: &mut App, lines: Vec<Line<'static>>, area: Rect) {
     let width = area.width.max(1) as usize;
@@ -519,7 +537,7 @@ fn draw_browse(frame: &mut Frame, app: &mut App, browse: &Browse, area: Rect) {
     let place = if browse.path.is_empty() { "/".to_string() } else { format!("/{}", browse.path) };
     let (what, hint) = match &browse.view {
         BrowseView::Log(_) => ("log", "Esc back"),
-        BrowseView::File(_) => ("file", "Esc back"),
+        BrowseView::File(..) => ("file", "Esc back"),
         _ => ("", "Enter open, L log, Esc up"),
     };
     let title = if what == "log" { format!("{} · newest commits", browse.name()) } else { format!("{} · {place}", browse.name()) };
@@ -569,11 +587,11 @@ fn draw_browse(frame: &mut Frame, app: &mut App, browse: &Browse, area: Rect) {
                 .collect();
             draw_list(frame, app, items, "No commits.", body);
         }
-        BrowseView::File(view) => {
+        BrowseView::File(view, spans) => {
             let mut lines = Vec::new();
             match &view.text {
                 Some(text) => {
-                    lines.extend(text.lines().map(|l| Line::raw(l.to_string())));
+                    lines.extend(text.lines().enumerate().map(|(i, l)| coloured_line(l, spans.get(i).map_or(&[], Vec::as_slice))));
                     if view.truncated {
                         lines.push(Line::styled(format!("… cut here; the file is {}", human_bytes(view.size)), Style::default().fg(dim())));
                     }

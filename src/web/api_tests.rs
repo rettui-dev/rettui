@@ -2161,6 +2161,8 @@ async fn the_copy_of_a_repository_is_read_in_the_web_ui_without_the_node() {
     std::fs::create_dir_all(source.0.join("docs")).unwrap();
     std::fs::write(source.0.join("docs/guide.md"), "# Guide\n\x1b[31mred\n").unwrap();
     std::fs::write(source.0.join("blob.bin"), [0u8, 1]).unwrap();
+    std::fs::write(source.0.join("docs/lib.rs"), "fn a() {}\nlet s = \"\u{1F600}\"; // é\n").unwrap();
+    std::fs::write(source.0.join("docs/notes.unknown"), "fn a() {}\n").unwrap();
     source.git(&["add", "."]);
     source.git(&["commit", "-q", "-m", "files\x1b[0m"]);
     source.git(&["tag", "v1"]);
@@ -2186,6 +2188,17 @@ async fn the_copy_of_a_repository_is_read_in_the_web_ui_without_the_node() {
     assert_eq!(file["file"]["text"], "# Guide\n[31mred\n");
     let binary = read(&web, &url, "ref=refs%2Fheads%2Fmain&path=blob.bin&show=file").await.json();
     assert!(binary["file"]["text"].is_null() && binary["file"]["size"] == 2);
+    assert!(binary["file"].get("spans").is_none());
+    // Source code comes with its coloured pieces: per line, [start, end, kind] in UTF-16 units.
+    let code = read(&web, &url, "ref=refs%2Fheads%2Fmain&path=docs%2Flib.rs&show=file").await.json();
+    assert_eq!(code["file"]["spans"][0][0], json!([0, 2, "keyword"]));
+    assert_eq!(code["file"]["spans"][0][1], json!([3, 4, "function"]));
+    let line = &code["file"]["spans"][1];
+    assert!(line.as_array().unwrap().contains(&json!([8, 12, "string"])), "{line}");
+    assert!(line.as_array().unwrap().contains(&json!([14, 18, "comment"])), "{line}");
+    // Other files have none, and the field is left out.
+    let plain = read(&web, &url, "ref=refs%2Fheads%2Fmain&path=docs%2Fnotes.unknown&show=file").await.json();
+    assert!(plain["file"]["text"].is_string() && plain["file"].get("spans").is_none());
     let log = read(&web, &url, "ref=refs%2Ftags%2Fv1&show=log").await.json();
     assert_eq!(log["log"][0]["subject"], "files[0m");
     assert_eq!(log["log"].as_array().unwrap().len(), 2);
