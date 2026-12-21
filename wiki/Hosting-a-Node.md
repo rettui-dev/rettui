@@ -1335,7 +1335,8 @@ changing who may do what, and forks, mirrors and sync.
   with its lines numbered and its syntax coloured, its history 50 commits a page,
   each commit with the files it changed, and its branches and tags. A file is
   shown 1,000 lines a page; one over 8 MB can only be downloaded, and one over
-  1 MB is shown without colour. Markdown and Micron files are shown formatted,
+  256 KB is shown without colour (so are the lines past the first 5,000, and
+  any line over 1,000 bytes). Markdown and Micron files are shown formatted,
   with a link to their source. Every visitor sees only the repositories they may
   read, as for a clone, and anyone who doesn't identify sees what
   `d7db22f63b453c23bb0688dde565b7c1` may. The pages use stock rngit's paths and
@@ -1345,10 +1346,14 @@ changing who may do what, and forks, mirrors and sync.
   repository's, or with nothing picked the list of them all. You see them as a
   visitor would, made here, since a client can't open a link to itself.
   *rngit pages* (`git_host_pages`, on) in Settings › Hosting turns them off.
-  Colouring knows Rust, Python, C and C++, Go, JavaScript and TypeScript, Java,
-  Kotlin, C#, Swift, Zig, shell, Lua, Ruby, SQL, TOML, INI, YAML, JSON, HTML,
-  XML, CSS, Makefiles, Dockerfiles, diffs, Markdown and Micron, by a file's
-  name, or for a script by its `#!` line.
+  Colouring is done by the same highlighter as in the Repos tab, and the
+  code in Markdown files and READMEs is coloured by it too, by the language a
+  fence names. It knows Rust, Python, C and C++, Go, JavaScript and TypeScript
+  (read as JavaScript), Java, Kotlin, C#, Swift, Zig, shell, Lua, Ruby, SQL,
+  TOML, INI, YAML, JSON, HTML, XML, CSS, Makefiles, Dockerfiles, diffs and
+  Markdown, and many more, by a file's name, or for a script by its `#!`
+  line. Micron files are coloured as the Browser's page source view colours
+  them.
 - **Security:** the web UI can switch it on and off, name it, make, mirror,
   fork, sync, rename and delete repositories, say who may use them and turn its
   pages on or off, but can't pick the folder. Nothing in a repository is run: hooks are never

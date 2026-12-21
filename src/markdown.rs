@@ -456,7 +456,7 @@ pub fn html(text: &str) -> String {
 }
 
 /// The file name a code block's fence language would have, for
-/// [`crate::highlight::language`]: `rust` is `x.rs`.
+/// [`crate::syntax::highlight`]: `rust` is `x.rs`.
 fn fence_file(info: &str) -> String {
     let name = info.split([' ', ',', '{']).next().unwrap_or_default().to_ascii_lowercase();
     let ext = match name.as_str() {
@@ -564,9 +564,9 @@ impl ToMicron<'_> {
 
     fn end_code(&mut self) {
         let Some((info, text)) = self.code.take() else { return };
-        let lang = crate::highlight::language(&fence_file(&info), "");
+        let file = fence_file(&info);
         let text = text.strip_suffix('\n').unwrap_or(&text);
-        for line in crate::nomad::micron::write::code(lang, text) {
+        for line in crate::nomad::micron::write::code(Some(&file), text) {
             let lead = self.lead();
             // Two spaces in, so nothing in it can mean something at the start of a line.
             self.out.push_str(&format!("{lead}  {line}\n"));
@@ -851,5 +851,31 @@ mod tests {
     #[test]
     fn previews_leave_the_markup_out() {
         assert_eq!(plain("# Plans\n**noon**, `here`\n\n- one\n- two"), "Plans\nnoon, here\n• one\n• two");
+    }
+
+    #[test]
+    fn fences_name_a_file_the_highlighter_knows() {
+        use crate::syntax::language;
+        for (info, name) in [
+            ("rust", "Rust"),
+            ("rust,no_run", "Rust"),
+            ("python3", "Python"),
+            ("TOML", "TOML"),
+            ("docker", "Dockerfile"),
+            ("dockerfile", "Dockerfile"),
+            ("kotlin", "Kotlin"),
+            ("swift", "Swift"),
+            ("zig", "Zig"),
+            ("yaml", "YAML"),
+            ("console", "Bourne Again Shell (bash)"),
+            ("c++", "C++"),
+            ("diff", "Diff"),
+        ] {
+            assert_eq!(language(&fence_file(info), ""), Some(name), "{info}");
+        }
+        assert_eq!(language(&fence_file(""), ""), None);
+        assert_eq!(language(&fence_file("text"), ""), None);
+        let made = micron("```toml\n[a]\nk = 1\n```\n\n```micron\n>Head\n```", 1, &|_, _| None);
+        assert!(made.contains("`Fc8f") && made.contains("`Ff96"), "{made}");
     }
 }
