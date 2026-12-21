@@ -1104,7 +1104,14 @@ pub fn browse_json(view: &crate::app::repo_files::BrowseView) -> Value {
             "name": e.name, "size": e.size,
             "kind": match e.kind { EntryKind::Dir => "dir", EntryKind::File => "file", EntryKind::Link => "link", EntryKind::Submodule => "submodule" },
         })).collect::<Vec<_>>() }),
-        BrowseView::File(file) => json!({ "file": { "size": file.size, "text": file.text, "truncated": file.truncated } }),
+        BrowseView::File(file, spans) => {
+            let mut out = json!({ "size": file.size, "text": file.text, "truncated": file.truncated });
+            // Only when something is coloured, so older pages see what they always did.
+            if let Some(text) = file.text.as_deref().filter(|_| !spans.is_empty()) {
+                out["spans"] = crate::syntax::to_json(text, spans);
+            }
+            json!({ "file": out })
+        }
         BrowseView::Log(commits) => json!({ "log": commits.iter().map(|c| json!({
             "id": c.id.to_string(), "author": crate::net::git::clean_text(&c.author, 100), "time": c.time, "subject": c.subject,
         })).collect::<Vec<_>>() }),

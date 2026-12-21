@@ -143,6 +143,33 @@ fn dim() -> Color {
     }
 }
 
+/// A piece of source code in a file's text, by what it is. Comments are
+/// dim; the rest are readable on the theme's background.
+fn code(kind: crate::syntax::Kind) -> Color {
+    use crate::syntax::Kind;
+    match (theme(), kind) {
+        (_, Kind::Comment) => dim(),
+        (LIGHT, Kind::Keyword) => Color::Rgb(0x8f, 0x1d, 0x9e),
+        (LIGHT, Kind::String) => Color::Rgb(0x1a, 0x7f, 0x37),
+        (LIGHT, Kind::Number) => Color::Rgb(0xa8, 0x50, 0x00),
+        (LIGHT, Kind::Type) => Color::Rgb(0x00, 0x6a, 0x82),
+        (LIGHT, Kind::Function) => Color::Rgb(0x1f, 0x4f, 0xc0),
+        (LIGHT, Kind::Constant) => Color::Rgb(0xb0, 0x20, 0x30),
+        (BASIC, Kind::Keyword) => Color::Magenta,
+        (BASIC, Kind::String) => Color::Green,
+        (BASIC, Kind::Number) => Color::Yellow,
+        (BASIC, Kind::Type) => Color::Cyan,
+        (BASIC, Kind::Function) => Color::Blue,
+        (BASIC, Kind::Constant) => Color::Red,
+        (_, Kind::Keyword) => Color::Rgb(0xc6, 0x78, 0xdd),
+        (_, Kind::String) => Color::Rgb(0x98, 0xc3, 0x79),
+        (_, Kind::Number) => Color::Rgb(0xd1, 0x9a, 0x66),
+        (_, Kind::Type) => Color::Rgb(0x56, 0xb6, 0xc2),
+        (_, Kind::Function) => Color::Rgb(0x61, 0xaf, 0xef),
+        (_, Kind::Constant) => Color::Rgb(0xe0, 0x6c, 0x75),
+    }
+}
+
 /// Behind the selected row.
 fn selected_bg() -> Color {
     match theme() {

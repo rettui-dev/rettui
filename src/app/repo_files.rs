@@ -10,6 +10,7 @@ use rngit::local::{CommitInfo, EntryKind, FileView, TreeEntry};
 use super::App;
 use super::repos::Detail;
 use crate::net::git::{clean_text, describe};
+use crate::syntax::Spans;
 
 /// Most commits the log shows.
 const LOG_COMMITS: usize = 200;
@@ -29,7 +30,8 @@ pub struct Browse {
 #[derive(Debug, Clone, PartialEq)]
 pub enum BrowseView {
     Folder(Vec<TreeEntry>),
-    File(FileView),
+    /// A file, and the coloured pieces of its text.
+    File(FileView, Spans),
     Log(Vec<CommitInfo>),
     Failed(String),
 }
@@ -69,7 +71,11 @@ pub fn read(dir: &std::path::Path, refname: &str, path: &str, file: bool, log: b
             )
         })
     } else if file {
-        rngit::local::file(dir, refname, path, FILE_BYTES).map(|view| BrowseView::File(cleaned(view)))
+        rngit::local::file(dir, refname, path, FILE_BYTES).map(|view| {
+            let view = cleaned(view);
+            let spans = view.text.as_deref().map(|text| crate::syntax::highlight(path, text)).unwrap_or_default();
+            BrowseView::File(view, spans)
+        })
     } else {
         rngit::local::tree(dir, refname, path)
             .map(|entries| BrowseView::Folder(entries.into_iter().map(|e| TreeEntry { name: clean_text(&e.name, 200), ..e }).collect()))
@@ -137,7 +143,7 @@ impl App {
     pub fn browse_up(&mut self) {
         let Some(browse) = self.browsing() else { return };
         let folder = match &browse.view {
-            BrowseView::File(_) => parent(&browse.path).to_string(),
+            BrowseView::File(..) => parent(&browse.path).to_string(),
             // The log is of the branch; going back returns to the folder it was opened from.
             BrowseView::Log(_) => browse.path.clone(),
             BrowseView::Folder(_) | BrowseView::Failed(_) if !browse.path.is_empty() => parent(&browse.path).to_string(),
