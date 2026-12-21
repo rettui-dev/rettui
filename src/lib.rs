@@ -44,6 +44,7 @@ mod reticulum;
 mod rrc;
 mod stats;
 mod store;
+mod syntax;
 mod term;
 #[cfg(windows)]
 pub mod toast;
