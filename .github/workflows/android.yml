@@ -36,6 +36,16 @@ on:
         description: A release build (not debuggable) instead of a test build
         type: boolean
         default: false
+    # Optional here: a release without the keystore stops with its own message.
+    secrets:
+      ANDROID_KEYSTORE:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
   push:
     branches: [feature/android]
 
