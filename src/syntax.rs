@@ -15,7 +15,8 @@ use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference, SyntaxSet
 
 /// Lines past this many stay plain.
 pub const MAX_LINES: usize = 5000;
-/// A line longer than this (minified code, data) stays plain.
+/// A line longer than this (minified code, data) stays plain, and so does
+/// everything after it.
 pub const MAX_LINE_BYTES: usize = 1000;
 /// Text past this many bytes stays plain.
 pub const MAX_BYTES: usize = 256 * 1024;
@@ -180,11 +181,11 @@ fn highlight_within(path: &str, text: &str, budget: Duration) -> Spans {
         if started.elapsed() > budget {
             break;
         }
-        // A line too long to be worth reading is left alone, as are the
-        // scopes it would open.
+        // A line too long to be worth reading can't be skipped, as the scopes
+        // it opens or closes would be missed and the lines after it coloured
+        // from the wrong state. So the rest of the text stays plain.
         if raw.len() > MAX_LINE_BYTES {
-            spans.push(Vec::new());
-            continue;
+            break;
         }
         // The syntaxes expect each line to end with a line break.
         line.clear();
@@ -319,8 +320,11 @@ mod tests {
     fn limits_hold() {
         let long = format!("let s = \"{}\";\nlet n = 1;\n", "x".repeat(MAX_LINE_BYTES * 2));
         let spans = hl("a.rs", &long);
-        assert!(spans[0].is_empty(), "the long line is left plain");
-        assert!(spans[1].iter().any(|p| p.kind == Kind::Number), "the next one is read");
+        assert!(spans.is_empty(), "the long line and what follows it are left plain");
+        let after = format!("let a = 1;\nlet s = \"{}\";\nlet n = 1;\n", "x".repeat(MAX_LINE_BYTES * 2));
+        let spans = hl("a.rs", &after);
+        assert_eq!(spans.len(), 1, "lines before the long one are read, nothing after");
+        assert!(spans[0].iter().any(|p| p.kind == Kind::Number));
         let big = "let a = 1;\n".repeat(MAX_BYTES / 10 + 1);
         assert!(hl("a.rs", &big).is_empty());
         // No matter how long it takes (a debug build is slow).
@@ -328,6 +332,16 @@ mod tests {
         assert_eq!(hl("a.rs", &many).len(), MAX_LINES);
         // A file that takes too long is coloured as far as it got.
         assert!(highlight_within("a.rs", &many, Duration::ZERO).len() < MAX_LINES);
+    }
+
+    #[test]
+    fn a_long_line_does_not_leave_later_lines_coloured_from_stale_state() {
+        // The comment closes on the long line, which is not read: the code after
+        // it must not be taken for part of the comment.
+        let text = format!("/*\n{}*/\nfun main() {{}}\n", "x".repeat(MAX_LINE_BYTES + 1));
+        let spans = hl("a.kt", &text);
+        assert!(spans.len() <= 2, "no spans for the line after the long one");
+        assert!(spans.get(2).is_none_or(Vec::is_empty));
     }
 
     #[test]
