@@ -72,6 +72,12 @@
   --syn-directive: #e08ae0;
   --syn-link: #6cb6ff;
   --syn-field: #23d18b;
+  --hl-string: #8fd18b;
+  --hl-number: #f0a56b;
+  --hl-keyword: #e08ae0;
+  --hl-type: #6fd3e8;
+  --hl-function: #8fb8ff;
+  --hl-constant: #f0c674;
   /* The bundled Fira Code Nerd Font for all text; system fonts only as a
      fallback for characters it lacks. */
   --mono: "FiraCode Nerd Font", ui-monospace, Menlo, Consolas, monospace;
@@ -105,6 +111,12 @@
   --syn-directive: #9a2f99;
   --syn-link: #1a5fb4;
   --syn-field: #146c42;
+  --hl-string: #1c6b2c;
+  --hl-number: #a34a00;
+  --hl-keyword: #9a2f99;
+  --hl-type: #12698e;
+  --hl-function: #1a5fb4;
+  --hl-constant: #7a5800;
   color-scheme: light;
 }
 /* The wordmark's white letters, dark on a light page (its cyan stays near). */
@@ -1511,6 +1523,14 @@ button.inline { min-height: 0; padding: 0 8px; font-size: 12px; line-height: 1.5
 /* Repos: a repository's documents, notes and permissions keep their lines. */
 .repo-body { padding: 0 12px 12px; }
 .repo-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 8px 0; }
+/* Colours in a file of a copy (the pieces the node's highlighter found). */
+.hl-comment { color: var(--dim); font-style: italic; }
+.hl-string { color: var(--hl-string); }
+.hl-number { color: var(--hl-number); }
+.hl-keyword { color: var(--hl-keyword); }
+.hl-type { color: var(--hl-type); }
+.hl-function { color: var(--hl-function); }
+.hl-constant { color: var(--hl-constant); }
 .repo-comment { border-top: 1px solid var(--border); padding: 8px 0; }
 .repo-comment textarea { width: 100%; box-sizing: border-box; }
 .ask-dialog.wide { width: min(640px, 100%); }
