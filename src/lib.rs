@@ -17,7 +17,6 @@ mod config;
 mod db;
 mod emoji;
 mod games;
-mod highlight;
 mod https;
 mod icons;
 mod identities;

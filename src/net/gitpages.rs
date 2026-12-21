@@ -1,7 +1,7 @@
 //! The NomadNet pages of the rngit node hosted here: its repositories to
 //! browse, as stock rngit's `serve_nomadnet` has them, at the same paths and
 //! with the same page variables, so links between nodes work both ways.
-//! Source files are coloured by [`crate::highlight`], and READMEs and other
+//! Source files are coloured by [`crate::syntax`], and READMEs and other
 //! Markdown are shown formatted.
 //!
 //! A visitor sees what they may clone: the node's rules are checked for each
@@ -14,8 +14,8 @@ use std::path::PathBuf;
 use rngit::local::{self, ChangeKind, EntryKind};
 use rngit::server::{NULL_IDENT, Node};
 
-use crate::highlight;
 use crate::nomad::micron::write::{self, escape, line, var};
+use crate::syntax;
 use crate::ui::human_bytes;
 
 pub const INDEX: &str = "/page/index.mu";
@@ -37,7 +37,7 @@ const PAGE_BYTES: usize = 128 * 1024;
 /// Largest file read to show; a bigger one can be downloaded.
 const MAX_SHOWN: usize = 8 * 1024 * 1024;
 /// Largest file coloured; a bigger one is shown plain.
-const MAX_COLOURED: usize = 1024 * 1024;
+const MAX_COLOURED: usize = syntax::MAX_BYTES;
 /// Most of a README shown under a repository's files.
 const MAX_README: usize = 64 * 1024;
 /// Largest file downloaded from the pages, whatever the node sends in a clone.
@@ -475,9 +475,7 @@ impl Pages<'_> {
             // A page in the repository, as it would show on a node; `<` keeps its sections apart from this page's.
             return format!("<\n{text}\n<");
         }
-        let first = text.lines().next().unwrap_or_default();
-        let lang = highlight::language(path, first).filter(|_| text.len() <= MAX_COLOURED);
-        let lines = write::code(lang, text);
+        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path), text);
         let width = lines.len().to_string().len();
         lines.iter().enumerate().map(|(i, l)| format!("`F666 {:>width$}`f  {l}\n", i + 1)).collect()
     }
@@ -510,8 +508,8 @@ impl Pages<'_> {
         let rendered = renders && self.var("raw").is_none();
         let total = text.lines().count();
         let mut about = vec![human_bytes(data.len() as u64), format!("{total} line{}", if total == 1 { "" } else { "s" })];
-        if let Some(lang) = highlight::language(&path, text.lines().next().unwrap_or_default()) {
-            about.push(lang.name.to_string());
+        if let Some(lang) = write::language(&path, text) {
+            about.push(lang.to_string());
         }
         let mut links = vec![download];
         if renders {
@@ -540,8 +538,7 @@ impl Pages<'_> {
             shown += 1;
         }
         // Coloured from the top, so a comment or string begun above the page shows as one.
-        let lang = highlight::language(&path, text.lines().next().unwrap_or_default()).filter(|_| text.len() <= MAX_COLOURED);
-        let lines = write::code(lang, &text[..end]);
+        let lines = write::code((text.len() <= MAX_COLOURED).then_some(path.as_str()), &text[..end]);
         let width = (from + shown).to_string().len();
         for (i, l) in lines.iter().enumerate().skip(from - 1).take(shown) {
             body.push_str(&format!("`F666 {:>width$}`f  {l}\n", i + 1));
