@@ -127,6 +127,9 @@ macOS and Windows:
   keys and clicks, `web::api_tests` with `TestWeb` for the API, and
   `test_app` / `test_app_with_net` for app logic. Give each test its own
   temp directory.
+- A change to the web UI's page (`src/web/assets`) also passes the browser
+  tests in `e2e/` (see *Browser tests* in `wiki/Development.md`). A new
+  section or list goes into them.
 
 ## Docs and changelog
 

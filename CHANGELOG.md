@@ -4,11 +4,14 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.3.2
 
-Changes since v2.3.1: two fixes in the web UI.
+Changes since v2.3.1: two fixes in the web UI, and browser tests for it.
 
 ### Fixed
 - **A repository's tabs on a phone:** *Branches and tags*, *Releases*, *Work* and *Permissions* now wrap onto a second row instead of running off the screen. See [Repos](https://github.com/rettui-dev/rettui/wiki/Repos).
 - **Taps right after the web UI loads:** a click or tap in the first moment after the page opened was ignored.
+
+### Docs and development
+- **Browser tests for the web UI:** every pull request now opens each section of the web UI in a real browser, at desktop and phone width, so a script error or a screen that doesn't fit a phone is caught before a release. See [Development](https://github.com/rettui-dev/rettui/wiki/Development#browser-tests).
 
 ## v2.3.1
 

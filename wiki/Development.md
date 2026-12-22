@@ -26,6 +26,35 @@ calls it through `android.rs` (JNI). `cli.rs` has the shell commands (`send`, `l
 `store.rs` and `config.rs` hold what is saved to disk, and `app/saver.rs`
 writes the store and chat history in the background.
 
+## Browser tests
+
+The Rust tests cover the web API; [e2e/](https://github.com/rettui-dev/rettui/tree/main/e2e)
+runs the web UI itself (`app.js`, `style.css`, `index.html`) in Chromium with
+[Playwright](https://playwright.dev/), against the built program:
+
+- `tests/desktop.spec.ts` signs in with the login link and opens every
+  section, failing on any page error, console error or warning, or error
+  notice.
+- `tests/phone.spec.ts` does it on an emulated phone, opens what the lists
+  hold and goes back, and fails on anything off the screen, scrolling sideways,
+  too small to press or squeezed into a column (`support/layout.ts`).
+
+Each test starts two rettuis of its own in temporary folders, joined over
+loopback TCP so that nothing leaves the computer, and fills them through the
+web API (`support/seed.ts`). Node 22 or newer is needed:
+
+```sh
+cargo build --locked        # again after changing src/web/assets: they're built in
+cd e2e
+npm ci
+npx playwright install chromium   # once (add --with-deps on a bare Linux)
+npm run typecheck
+npm test
+```
+
+`RETTUI_BIN` tests another build of rettui, and `RETTUI_E2E_CHROMIUM` another
+Chromium. A failed test leaves a screenshot in `e2e/test-results/`.
+
 ## Releases and CI
 
 The workflows are in [.github/workflows](https://github.com/rettui-dev/rettui/tree/main/.github/workflows):
@@ -35,7 +64,8 @@ The workflows are in [.github/workflows](https://github.com/rettui-dev/rettui/tr
     has rettui's style; `cargo fmt --check` says what it would change);
   - Clippy, with warnings as errors (and the desktop app, which needs
     WebKitGTK, checked on Linux);
-  - the tests on Linux, Windows and macOS.
+  - the tests on Linux, Windows and macOS;
+  - the [browser tests](#browser-tests) on Linux.
 - **Build** ([build.yml](https://github.com/rettui-dev/rettui/blob/main/.github/workflows/build.yml)) builds the binaries
   for every platform in the [Installing](Installing) table without making a
   release:
