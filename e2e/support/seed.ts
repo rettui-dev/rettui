@@ -62,8 +62,11 @@ export async function seed(): Promise<Seeded> {
   });
   let peer: Rettui | undefined;
   const stop = async (): Promise<void> => {
-    await peer?.stop();
-    await app.stop();
+    try {
+      await peer?.stop();
+    } finally {
+      await app.stop();
+    }
   };
   try {
     // The listener first, so the other end connects to it straight away.
