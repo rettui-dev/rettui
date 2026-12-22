@@ -1211,7 +1211,7 @@ const SWIPE_FLICK = 0.4; // px/ms: a quick flick finishes a short swipe
 const SWIPE_TIME = 200; // ms to finish (or spring back) after lifting
 
 let swipe = null; // the touch being followed
-let swiped = 0; // when a swipe last ended (the click after it is dropped)
+let swiped = -Infinity; // when a swipe last ended (the click after it is dropped)
 
 document.addEventListener('touchstart', (e) => {
   // A second finger ends a swipe; one still finishing ignores new touches.
@@ -9153,7 +9153,7 @@ app.views.repos = {
   mount(root) {
     this.list = el('div', { class: 'scroll' });
     this.header = el('header');
-    this.tabs = el('div', { class: 'subtabs' });
+    this.tabs = el('div', { class: 'subtabs repo-tabs' });
     this.body = el('div', { class: 'scroll repo-body' });
     root.append(
       el('section', { class: 'panel side' },

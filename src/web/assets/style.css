@@ -1523,6 +1523,8 @@ button.inline { min-height: 0; padding: 0 8px; font-size: 12px; line-height: 1.5
 .identities .identity .name, .identities .identity .sub { white-space: normal; overflow-wrap: anywhere; }
 
 /* Repos: a repository's documents, notes and permissions keep their lines. */
+/* On a phone the four don't fit one row. */
+.repo-tabs { flex-wrap: wrap; }
 .repo-body { padding: 0 12px 12px; }
 .repo-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 8px 0; }
 /* Colours in a file of a copy (the pieces the node's highlighter found). */
