@@ -62,6 +62,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
       - run: cargo fmt -p rettui-desktop --check
       - run: cargo clippy --locked -p rettui-desktop --all-targets -- -D warnings
+      # The test job runs only the root package's.
+      - run: cargo test --locked -p rettui-desktop
 
   cargo-deny:
     name: Cargo Deny
