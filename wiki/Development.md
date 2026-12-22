@@ -63,7 +63,7 @@ The workflows are in [.github/workflows](https://github.com/rettui-dev/rettui/tr
   - a formatting check: run `cargo fmt` before committing (`rustfmt.toml`
     has rettui's style; `cargo fmt --check` says what it would change);
   - Clippy, with warnings as errors (and the desktop app, which needs
-    WebKitGTK, checked on Linux);
+    WebKitGTK, checked and tested on Linux);
   - the tests on Linux, Windows and macOS;
   - the [browser tests](#browser-tests) on Linux.
 - **Build** ([build.yml](https://github.com/rettui-dev/rettui/blob/main/.github/workflows/build.yml)) builds the binaries
