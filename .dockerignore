@@ -2,6 +2,9 @@
 target/
 deps/*/target/
 
+# The browser tests aren't part of the image.
+e2e/
+
 # Runtime data from docker compose.
 data/
 

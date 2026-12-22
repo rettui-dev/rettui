@@ -1,0 +1,18 @@
+{
+  "name": "rettui-e2e",
+  "private": true,
+  "description": "Browser end-to-end tests for rettui's web UI",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test --trace off",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
