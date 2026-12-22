@@ -2,6 +2,14 @@
 
 What changed in each release of rettui. Releases before v1.6.0 are described on the [releases page](https://github.com/rettui-dev/rettui/releases).
 
+## v2.3.2
+
+Changes since v2.3.1: two fixes in the web UI.
+
+### Fixed
+- **A repository's tabs on a phone:** *Branches and tags*, *Releases*, *Work* and *Permissions* now wrap onto a second row instead of running off the screen. See [Repos](https://github.com/rettui-dev/rettui/wiki/Repos).
+- **Taps right after the web UI loads:** a click or tap in the first moment after the page opened was ignored.
+
 ## v2.3.1
 
 Changes since v2.3.0: rsReticulum and rsLXMF 1.6.1, and a hosted node's message store opens again after its folder is moved.
