@@ -53,7 +53,9 @@ npm test
 ```
 
 `RETTUI_BIN` tests another build of rettui, and `RETTUI_E2E_CHROMIUM` another
-Chromium. A failed test leaves a screenshot in `e2e/test-results/`.
+Chromium. A test that fails
+with its page open leaves a screenshot in `e2e/test-results/`; one that fails
+while setting up leaves none.
 
 ## Releases and CI
 

@@ -38,9 +38,12 @@ export async function watch(page: Page): Promise<Watched> {
   return {
     problems,
     async settled() {
-      await expect.poll(() => asked.size, { message: 'requests still unanswered' }).toBe(0);
-      // What came back is drawn by the next frame but one.
-      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      // Again if a live update asked for more while the page was drawing.
+      do {
+        await expect.poll(() => asked.size, { message: 'requests still unanswered' }).toBe(0);
+        // What came back is drawn by the next frame but one.
+        await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      } while (asked.size > 0);
     },
   };
 }
