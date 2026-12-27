@@ -4,16 +4,18 @@ What changed in each release of rettui. Releases before v1.6.0 are described on 
 
 ## v2.3.2
 
-Changes since v2.3.1: two fixes in the web UI, browser tests for it, and a D-Bus security update.
+Changes since v2.3.1: rsReticulum and rsLXMF 1.6.2, two fixes in the web UI, browser tests for it, and a D-Bus security update.
 
 ### Fixed
 - **A repository's tabs on a phone:** *Branches and tags*, *Releases*, *Work* and *Permissions* now wrap onto a second row instead of running off the screen. See [Repos](https://github.com/rettui-dev/rettui/wiki/Repos).
 - **Taps right after the web UI loads:** a click or tap in the first moment after the page opened was ignored.
+- **Transport identity on Android:** the app could not save it, so it changed every time the app started, and paths through a phone acting as a transport node stopped working. It is now kept.
 
 ### Security
 - **D-Bus library update (RUSTSEC-2026-0724):** zbus is now 6.9.0. With the old version, one unusual message from another program on the D-Bus could cut rettui off from it.
 
 ### Docs and development
+- **rsReticulum and rsLXMF 1.6.2:** both are still ratspeak's releases as they are, and the git client (rngit) follows them too. They encrypt faster on ARM (Android phones, Apple computers, Raspberry Pi) and use less memory when sending files and as a busy transport node. See [Installing](https://github.com/rettui-dev/rettui/wiki/Installing).
 - **Browser tests for the web UI:** every pull request now opens each section of the web UI in a real browser, at desktop and phone width, so a script error or a screen that doesn't fit a phone is caught before a release. See [Development](https://github.com/rettui-dev/rettui/wiki/Development#browser-tests).
 
 ## v2.3.1

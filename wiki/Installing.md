@@ -54,8 +54,8 @@ revisions that build together:
 
 | Submodule | Revision | Why |
 | --- | --- | --- |
-| rsReticulum | `bff4d63` | The [1.6.1 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.6.1) of ratspeak's rsReticulum, as it is, with no changes of ours. |
-| rsLXMF | `86b65cd` | The [1.6.1 release](https://github.com/ratspeak/rsLXMF/releases/tag/v1.6.1) of ratspeak's rsLXMF, as it is. |
+| rsReticulum | `e300fa4` | The [1.6.2 release](https://github.com/ratspeak/rsReticulum/releases/tag/v1.6.2) of ratspeak's rsReticulum, as it is, with no changes of ours. |
+| rsLXMF | `69ffd4b` | The [1.6.2 release](https://github.com/ratspeak/rsLXMF/releases/tag/v1.6.2) of ratspeak's rsLXMF, as it is. |
 
 ### Mixed Reticulum versions
 
