@@ -8,7 +8,9 @@ on:
   schedule:
     # 7 AM Mountain time every Sunday. GitHub cron times are UTC and don't
     # follow daylight saving time, so it fires at both 13:00 (MDT) and 14:00
-    # (MST) UTC, and the first step lets only the one that is 7 AM in Denver run.
+    # (MST) UTC, and the first step lets only the one for Denver's current UTC
+    # offset run. GitHub often starts a run hours late, so the step goes by
+    # which of the two fired, not by the time it is now.
     - cron: "0 13 * * 0"
     - cron: "0 14 * * 0"
   workflow_dispatch:
@@ -21,15 +23,20 @@ jobs:
     name: Cargo Deny Advisories
     runs-on: ubuntu-latest
     steps:
-      - name: Only run at 7 AM Mountain time
+      - name: Only run for 7 AM Mountain time
         id: gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(TZ=America/Denver date +%H)" = "07" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Not 7 AM in Denver yet or any more; skipping."
-          fi
+          case "$SCHEDULE $(TZ=America/Denver date +%z)" in
+            "0 13 * * 0 -0700" | "0 14 * * 0 -0600")
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "The other schedule is 7 AM in Denver at this time of year; skipping."
+              ;;
+            *)
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
       - if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
